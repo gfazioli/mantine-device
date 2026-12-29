@@ -1,83 +1,194 @@
 import { InstallScript } from './components/InstallScript/InstallScript';
 import * as demos from './demos';
 
+<Demo data={demos.hero} />
+
 ## Installation
 
-<InstallScript packages="@gfazioli/mantine-led" />
+<InstallScript packages="@gfazioli/mantine-device" />
 
 After installation import package styles at the root of your application:
 
 ```tsx
-import '@gfazioli/mantine-led/styles.css';
+import '@gfazioli/mantine-device/styles.css';
 ```
 
-You can import styles within a layer `@layer mantine-led` by importing `@gfazioli/mantine-led/styles.layer.css` file.
+You can import styles within a layer `@layer mantine-device` by importing `@gfazioli/mantine-device/styles.layer.css` file.
 
 ```tsx
-import '@gfazioli/mantine-led/styles.layer.css';
+import '@gfazioli/mantine-device/styles.layer.css';
 ```
 
 ## Usage
 
-Explore all available props and see the component in action:
+`Device` draws a frame, and what you put on its screen is your own interface, live:
+
+- `Device.Phone` and `Device.Tablet`, upright or on their side.
+- `Device.Laptop`, with a lid that opens and shuts.
+- `Device.Watch`, with a crown that can be a slider.
+- `Device.Browser` and `Device.Window`, a bar over a screen.
+- `Device.Screen` lays its children out at a fixed width, and scales them to the glass.
+
+The frames are pure CSS: no image, no SVG, and nothing to load.
+
+<Demo data={demos.usage} />
+
+Change the props to see what each of them does:
 
 <Demo data={demos.configurator} />
+
+`size` is the width of the whole frame, and everything in the drawing follows it. A frame is never wider than its container.
 
 {/* Once the component's Mantine Extensions Tutorial is public on YouTube, it goes here, after
 Usage: import { Tutorial } from './components/Tutorial/Tutorial', then a "## Video tutorial"
 heading and <Tutorial n id title summary version seconds published />, its values copied from the
 hub's components/tutorials/tutorials.ts. The README gets a "## Video tutorial" section too. */}
 
-## Controlled
+## One app, every screen
 
-The Led component is fully controlled through the `value` prop. Here's an example of controlling the LED state:
+Here is one component on four devices. They share their state, so press + on one and the others follow:
 
-<Demo data={demos.controlled} />
+<Demo data={demos.screens} />
 
-## Colors
+The glass of every frame is a container named `device`, and so is a `Device.Screen`. A layout follows the screen it is on with a container query:
 
-The Led component supports all Mantine theme colors. Use the `color` prop to set the LED color:
+```css
+@container device (min-width: 700px) {
+  .app {
+    grid-template-columns: 280px 1fr;
+  }
+}
+```
 
-<Demo data={demos.colors} />
+## Device.Screen
 
-## Animations
+Children go straight on the glass, at the size it has on the page: right for a video, a picture or anything fluid. An interface made for a phone wants the width of a phone, whatever the size of the frame. That is `Device.Screen`:
 
-Add visual feedback with built-in animations. The component supports multiple animation types:
+<Demo data={demos.screen} />
 
-- **pulse**: Smooth pulsing effect (default)
-- **flash**: Quick flashing
-- **breathe**: Slow breathing effect
-- **blink**: Regular blinking
-- **glow**: Glowing effect with increased intensity
+`width` is the width of the layout in px, and by default it is the one of the device: 390 for a phone, 820 for a tablet, 1280 for a laptop and a browser, 198 for a watch and 800 for a window. With `scrollable` a taller content scrolls inside the screen.
 
-<Demo data={demos.animations} />
+Four things to know about a scaled screen:
 
-## Labels
+- Media queries still see the page and not the screen, so `visibleFrom` or `cols={{ sm: 2 }}` do not follow it. Use container queries, `SimpleGrid type="container"`, or an `iframe`.
+- Dropdowns and modals open in a portal, outside the frame and at full size. Pass `withinPortal={false}` to keep them in.
+- `position: fixed` is fixed to the screen.
+- A control gets smaller with the frame. Under 160px or so a screen is a picture: do not ask anyone to press what is on it.
 
-Add descriptive labels to your LED indicators with full customization support:
+## Orientation
 
-<Demo data={demos.labels} />
+`orientation` turns a phone or a tablet on its side. The content is laid out again at the other size, behind a short fade half-way:
 
-The `label` prop accepts any React node, allowing you to use custom components like badges, icons, or formatted text. Use `labelPosition` to control whether the label appears on the left or right side of the LED.
+<Demo data={demos.orientation} />
+
+On its side a device is wider, so give it a box as wide as it needs, as here: whatever shares its row moves at once.
+
+## Cutouts and safe area
+
+`cutout` is what the camera takes from the screen: `island`, `notch`, `hole` or `none`. A `Device.Screen` leaves that space free, at the top when the phone is upright and at both ends when it is on its side:
+
+<Demo data={demos.cutouts} />
+
+With `withSafeArea={false}` your content goes under the cutout. To leave room in one part only, as in a header, use the variables `--device-safe-top`, `--device-safe-left` and `--device-safe-right`.
+
+A laptop has a `cutout` too, `notch` or `none`.
+
+## Opening the lid
+
+`open` moves the lid of a laptop. There is no state inside: the frame shows what you pass, so pair it with a button, or with `useInViewport` as the first demo does.
+
+What is on a shut screen stays mounted and keeps its state, and it cannot be reached: not by the pointer, the keyboard or a screen reader. If the focus was on it, it waits on the frame. Stop yourself what goes on by itself, as this [Mantine Video](https://gfazioli.github.io/mantine-video/) does with `playing`:
+
+<Demo data={demos.video} />
+
+## Tilt
+
+With `tilt` a frame leans towards the mouse or the pen, up to 10 degrees, or as many as you pass, 20 at most. A finger does not tilt it. What is on the screen can still be pressed while it leans. Here it stands on a [Mantine Scene](https://gfazioli.github.io/mantine-scene/):
+
+<Demo data={demos.scene} />
+
+A corner that comes forward leaves the box of the frame by a tenth of its width. When a frame touches the edge of the page, put `overflow-x: clip` on its section.
+
+## Watch and crown
+
+The crown is part of the drawing. Pass an object and it becomes a slider, for the pointer and the keyboard:
+
+<Demo data={demos.crown} />
+
+`strapColor` colors the strap, and `withStrap={false}` leaves the case alone.
+
+## Finishes
+
+`graphite`, `silver` and `sand` are the finishes of a device, the same in light and dark. Any other color becomes a metal of that hue:
+
+<Demo data={demos.finishes} />
+
+A browser and a window have no finish by default, and their bar follows the color scheme.
+
+## Browser and window
+
+`url` is the text of the address and `title` the one of the bar, and `controls` puts the three dots on one side or the other. `ratio` is the width of the screen divided by its height:
+
+<Demo data={demos.window} />
+
+The bar is a drawing. For a window to drag, resize and close, use [Mantine Window](https://gfazioli.github.io/mantine-window/).
+
+A whole page goes in an `iframe`, where its media queries work too:
+
+<Demo data={demos.iframe} />
+
+## Switching device
+
+`Device` takes the frame as a prop, `type`. Each frame ignores the props it has no use for:
+
+<Demo data={demos.viewAs} />
+
+Between a phone and a laptop the content is mounted again: keep its state above the frame, as here.
+
+## With Dynamic Island
+
+An island of [Mantine Dynamic Island](https://gfazioli.github.io/mantine-dynamic-island/) is as large as the one that is drawn, so it can take its place, and open:
+
+<Demo data={demos.dynamicIsland} />
+
+## With Reflection
+
+[Mantine Reflection](https://gfazioli.github.io/mantine-reflection/) puts a browser on a shiny floor. It renders its children twice, so the screen holds a picture and not a control:
+
+<Demo data={demos.reflection} />
+
+## With Parallax
+
+[Mantine Parallax](https://gfazioli.github.io/mantine-parallax/) moves the frame and what floats around it, and follows the gyroscope of a phone. It turns the frame itself, so leave `tilt` off:
+
+<Demo data={demos.parallax} />
+
+## Responsive
+
+`size` and `ratio` take an object with a value for each breakpoint, and so does the `width` of a `Device.Screen`. They become media queries: nothing renders again when the window changes.
+
+```tsx
+<Device.Laptop size={{ base: 320, sm: 480, md: 720 }} />
+```
+
+## Server components
+
+The parts with a dot, like `Device.Phone`, need a client component. From a server component import the same parts by their own name: `DevicePhone`, `DeviceTablet`, `DeviceLaptop`, `DeviceWatch`, `DeviceBrowser`, `DeviceWindow` and `DeviceScreen`.
+
+## Motion
+
+The lid and the turn are CSS transitions, and `transitionDuration` sets how long they take. The tilt runs only while the frame moves. With `prefers-reduced-motion` there is no tilt, and the lid and the turn go straight to their end.
+
+## Accessibility
+
+- Everything that is drawn is hidden from assistive technology, `url` and `title` included. The content of the screen keeps its meaning and its place in the page.
+- A frame has no role and no name. When it is one, pass `role="group"` and an `aria-label`.
+- On the button that opens a laptop put `aria-expanded`.
+- A crown with an object is a `slider`: arrows for one step, Page Up and Page Down for four, Home and End for the ends.
+- Without JavaScript a laptop is always shown open, and printed too.
 
 ## Styles API
 
-`Led` supports [Styles API](https://mantine.dev/styles/styles-api/), you can add styles to any inner element of the component with `classNames` prop. Follow [Styles API](https://mantine.dev/styles/styles-api/) documentation to learn more.
-
-You can customize the appearance of the `Led` component using the Styles API. This allows you to modify styles for various parts of the component, such as the root, led, and label.
+`Device` supports [Styles API](https://mantine.dev/styles/styles-api/), you can add styles to any inner element of the component with `classNames` prop. Follow [Styles API](https://mantine.dev/styles/styles-api/) documentation to learn more.
 
 <Demo data={demos.stylesApi} />
-
-## Use Cases
-
-### System Status Panel
-
-Monitor multiple system components with organized LED indicators:
-
-<Demo data={demos.statusPanel} />
-
-### DEFCON Alert System
-
-A fun example showing how to build a DEFCON (Defense Readiness Condition) alert system with animated LEDs:
-
-<Demo data={demos.defcon} />

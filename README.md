@@ -1,13 +1,13 @@
-# Mantine Led Component
+# Mantine Device
 
-<img alt="Mantine Led" src="https://github.com/gfazioli/mantine-led/blob/master/logo.jpeg" />
+<img alt="Mantine Device" src="https://mantine-extensions.vercel.app/images/mantine-device.jpeg" />
 
 <div align="center">
 
-  [![NPM version](https://img.shields.io/npm/v/%40gfazioli%2Fmantine-led?style=for-the-badge)](https://www.npmjs.com/package/@gfazioli/mantine-led)
-  [![NPM Downloads](https://img.shields.io/npm/dm/%40gfazioli%2Fmantine-led?style=for-the-badge)](https://www.npmjs.com/package/@gfazioli/mantine-led)
-  [![NPM Downloads](https://img.shields.io/npm/dy/%40gfazioli%2Fmantine-led?style=for-the-badge&label=%20&color=f90)](https://www.npmjs.com/package/@gfazioli/mantine-led)
-  ![NPM License](https://img.shields.io/npm/l/%40gfazioli%2Fmantine-led?style=for-the-badge)
+  [![NPM version](https://img.shields.io/npm/v/%40gfazioli%2Fmantine-device?style=for-the-badge)](https://www.npmjs.com/package/@gfazioli/mantine-device)
+  [![NPM Downloads](https://img.shields.io/npm/dm/%40gfazioli%2Fmantine-device?style=for-the-badge)](https://www.npmjs.com/package/@gfazioli/mantine-device)
+  [![NPM Downloads](https://img.shields.io/npm/dy/%40gfazioli%2Fmantine-device?style=for-the-badge&label=%20&color=f90)](https://www.npmjs.com/package/@gfazioli/mantine-device)
+  ![NPM License](https://img.shields.io/npm/l/%40gfazioli%2Fmantine-device?style=for-the-badge)
 
 ---
 
@@ -18,50 +18,71 @@
 ## Overview
 
 This component is created on top of the [Mantine](https://mantine.dev/) library.
+It requires **Mantine 9.x** and **React 19**.
 
-The [Mantine Led](https://gfazioli.github.io/mantine-led/) component is a highly customizable LED indicator for React applications built with Mantine. It provides visual feedback for status indicators, notifications, and interactive elements with support for various colors, sizes, animations, and states.
-
-## Features
-
-- 🎨 **Theme Integration**: Full Mantine theme support with all theme colors
-- 📐 **Flexible Sizing**: Supports all Mantine sizes plus custom values
-- ✨ **Rich Animations**: Multiple animation types (pulse, flash, breathe, blink, glow)
-- 🎭 **Visual Variants**: Flat and 3D rendering styles
-- 🏷️ **Label Support**: Optional labels with configurable positioning
-- 🎛️ **Controlled State**: Full control over the LED on/off state
-- ♿ **Accessibility**: Follows WAI-ARIA best practices
-- 🎨 **Styles API**: Extensive styling customization support
-- 📦 **TypeScript**: Full type safety out of the box
+[Mantine Device](https://gfazioli.github.io/mantine-device/) draws a phone, a tablet, a laptop, a watch, a browser or a window around your own interface, live and not a screenshot. The frames are pure CSS, so there is no image to load and they are sharp at any size.
 
 > [!note]
 >
-> → [Demo and Documentation](https://gfazioli.github.io/mantine-led/) → [More Mantine Components](https://mantine-extensions.vercel.app/)
+> → [Demo and Documentation](https://gfazioli.github.io/mantine-device/) → [More Mantine Components](https://mantine-extensions.vercel.app/)
+
+## Features
+
+- 📱 **Six frames**: `Device.Phone`, `Device.Tablet`, `Device.Laptop`, `Device.Watch`, `Device.Browser` and `Device.Window`, or `Device` with a `type`
+- 🖼️ **Live content**: any component goes on the screen, and stays clickable while the frame leans
+- 🔍 **A real layout on a small screen**: `Device.Screen` lays its children out 390 px wide on a phone, or as wide as you say, then scales them to the glass
+- 💻 **A lid that opens and shuts**, and a shut screen that nobody can reach by mistake
+- 🔄 **Portrait and landscape**: the device turns, and its content is laid out again
+- 🎯 **Tilt**: the frame leans towards the pointer, on a spring
+- ⌚ **A crown that works**: on the watch it can be a slider, for the pointer and the keyboard
+- 📷 **Island, notch or hole**, with a safe area for your content
+- 🎨 **Graphite, silver, sand**, or a metal of any color of your theme
+- 📐 **Responsive**: `size`, `ratio` and `width` as CSS media queries, with no re-render
+- ♿ **Accessible**: the drawing is hidden from screen readers, and the content keeps its meaning
+- 🐢 **Reduced motion**: no tilt, and the lid and the turn go straight to their end
+- 🧩 **Styles API** and **TypeScript** support, like every Mantine component
 
 ## Installation
 
 ```sh
-npm install @gfazioli/mantine-led
+npm install @gfazioli/mantine-device
 ```
 or 
 
 ```sh
-yarn add @gfazioli/mantine-led
+yarn add @gfazioli/mantine-device
 ```
 
 After installation import package styles at the root of your application:
 
 ```tsx
-import '@gfazioli/mantine-led/styles.css';
+import '@gfazioli/mantine-device/styles.css';
 ```
 
 ## Usage
 
 ```tsx
-import { Led } from '@gfazioli/mantine-led';
+import { Device } from '@gfazioli/mantine-device';
 
 function Demo() {
-  return  <Led />;
+  return (
+    <Device.Phone size={300} tilt>
+      <Device.Screen>
+        <YourApp />
+      </Device.Screen>
+    </Device.Phone>
+  );
 }
+```
+
+A laptop opens when you say so:
+
+```tsx
+<Device.Laptop open={open} color="silver">
+  <Device.Screen>
+    <YourApp />
+  </Device.Screen>
+</Device.Laptop>
 ```
 
 ## Sponsor

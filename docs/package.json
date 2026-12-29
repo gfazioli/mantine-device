@@ -9,7 +9,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@gfazioli/mantine-led": "workspace:*",
+    "@gfazioli/mantine-device": "workspace:*",
+    "@gfazioli/mantine-dynamic-island": "^1.0.1",
+    "@gfazioli/mantine-led": "^4.0.26",
+    "@gfazioli/mantine-parallax": "^4.1.2",
+    "@gfazioli/mantine-reflection": "^3.0.23",
+    "@gfazioli/mantine-scene": "^2.3.0",
+    "@gfazioli/mantine-video": "^1.2.16",
     "@mantine/code-highlight": "9.9.2",
     "@mantine/core": "9.9.2",
     "@mantine/hooks": "9.9.2",

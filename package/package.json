@@ -1,24 +1,31 @@
 {
-  "name": "@gfazioli/mantine-led",
+  "name": "@gfazioli/mantine-device",
   "version": "0.9.3",
-  "private": true,
-  "description": "A highly customizable LED indicator component for React applications built with Mantine. Provides visual feedback for status indicators with support for colors, sizes, animations, and controlled states.",
-  "homepage": "https://gfazioli.github.io/mantine-led/",
+  "description": "Phone, tablet, laptop, watch, browser and window frames in pure CSS, with live content on the screen.",
+  "homepage": "https://gfazioli.github.io/mantine-device/",
   "packageManager": "yarn@4.0.1",
   "license": "MIT",
   "author": "Giovambattista Fazioli <giovambattista.fazioli@gmail.com>",
   "keywords": [
+    "browser-frame",
     "component",
+    "device",
+    "device-frame",
+    "device-mockup",
     "extension",
-    "led",
+    "laptop",
     "library",
     "mantine",
     "mantine-ui",
     "mantine-v9",
+    "mockup",
     "nextjs",
+    "phone",
     "react",
     "react-component",
     "reactjs",
+    "smartwatch",
+    "tablet",
     "typescript",
     "ui"
   ],
@@ -39,12 +46,12 @@
     "./styles.css": "./dist/styles.css",
     "./styles.layer.css": "./dist/styles.layer.css"
   },
-  "repository": "https://github.com/gfazioli/mantine-led.git",
+  "repository": "https://github.com/gfazioli/mantine-device.git",
   "peerDependencies": {
     "@mantine/core": ">=9.0.0",
     "@mantine/hooks": ">=9.0.0",
-    "react": "^18.x || ^19.x",
-    "react-dom": "^18.x || ^19.x"
+    "react": "^19.x",
+    "react-dom": "^19.x"
   },
-  "bugs": "https://github.com/gfazioli/mantine-led/issues"
+  "bugs": "https://github.com/gfazioli/mantine-device/issues"
 }

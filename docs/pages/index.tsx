@@ -12,9 +12,18 @@ export default function HomePage() {
       <PageHeader data={PACKAGE_DATA} />
       <DocsTabs
         docgen={docgen}
-        componentsProps={['Led']}
-        componentsStyles={['Led']}
-        componentPrefix="Led"
+        componentsProps={[
+          'Device',
+          'DevicePhone',
+          'DeviceTablet',
+          'DeviceLaptop',
+          'DeviceWatch',
+          'DeviceBrowser',
+          'DeviceWindow',
+          'DeviceScreen',
+        ]}
+        componentsStyles={['Device', 'DeviceScreen']}
+        componentPrefix="Device"
         stylesApiData={STYLES_API_DATA}
       >
         <Docs />
