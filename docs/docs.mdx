@@ -1,4 +1,5 @@
 import { InstallScript } from './components/InstallScript/InstallScript';
+import { Tutorial } from './components/Tutorial/Tutorial';
 import * as demos from './demos';
 
 <Demo data={demos.hero} />
@@ -39,10 +40,17 @@ Change the props to see what each of them does:
 
 `size` is the width of the whole frame, and everything in the drawing follows it. A frame is never wider than its container. In a flex row it keeps its width and the rest makes room: `flex="0 1 auto"` lets it shrink too.
 
-{/* Once the component's Mantine Extensions Tutorial is public on YouTube, it goes here, after
-Usage: import { Tutorial } from './components/Tutorial/Tutorial', then a "## Video tutorial"
-heading and <Tutorial n id title summary version seconds published />, its values copied from the
-hub's components/tutorials/tutorials.ts. The README gets a "## Video tutorial" section too. */}
+## Video tutorial
+
+<Tutorial
+  n={34}
+  id="DgZYFEXJBHY"
+  title="Show your app in a device frame"
+  summary="Install Device, put a small thermostat app on a laptop and press its buttons, give the same app a phone, a tablet and a watch with a layout for each, open and close the lid, pick a color, make the frame lean towards the pointer, turn the phone on its side, then make the crown of the watch a control you can drag."
+  version="1.0.1"
+  seconds={149.5}
+  published="2026-12-29"
+/>
 
 ## One app, every screen
 
