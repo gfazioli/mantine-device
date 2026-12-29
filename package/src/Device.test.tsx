@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render as testingRender, screen } from '@testi
 import React, { createRef } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { Device, DeviceScreen, type DeviceProps } from './index';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 // oxlint-disable-next-line typescript/no-require-imports
 const { renderToString } = require('react-dom/server.node') as {
@@ -665,5 +667,15 @@ describe('Device', () => {
       expect(html).toContain('data-closed="true"');
       expect(html).not.toContain('inert');
     });
+  });
+
+  // A gradient changes at once, whatever its transition says: the deck lost its metal while the lid came down
+  it('never asks a transition to hold a background', () => {
+    const css = readFileSync(join(__dirname, 'Device.module.css'), 'utf8');
+    const timed = [...css.matchAll(/transition:([^;]+);/g)].map(([, value]) => value);
+    expect(timed.length).toBeGreaterThan(5);
+    expect(timed.filter((value) => /\b(background|background-image|all)\b/.test(value))).toEqual(
+      []
+    );
   });
 });
