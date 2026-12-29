@@ -65,6 +65,7 @@ The demos share an app, `docs/demos/_thermostat.tsx`. What the code tabs show is
 - `.rig`, which leans, has no size and takes no pointer, and `.screen` takes it back. A full-size layer in 3D lies over the leaning screen and swallows the clicks on one half of it.
 - The `perspective` of the stage keeps the layers of the frame together, and `isolation: isolate` on the screen those of the content: without them a `z-index` in one paints between the layers of the other.
 - Every transition takes its duration and its delay from `--_duration`, which reduced motion sets to `0s`: a time written by hand would go on moving.
+- No transition can hold a gradient back: the image goes at once, and only `background-color` waits. What has to wait for the lid is a `box-shadow` (1.0.1: the deck turned pale while it shut).
 - An `opacity`, a `filter`, a `mask` or an `overflow` below `.stage` flattens the 3D: the lid lies on the deck.
 - The back of the lid needs `backface-visibility: hidden`, or it takes the clicks of the open screen.
 - The selectors of the frames use child combinators, so that a frame inside a frame keeps its own look.
