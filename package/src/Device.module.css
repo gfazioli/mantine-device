@@ -334,7 +334,6 @@
   width: calc(var(--_vw) * 1px);
   height: calc(100cqh / var(--_scale));
   overflow: hidden;
-  container: device / size;
 
   /* A gradient of one color: a plain one WebKit leaves out from under an opaque child, and the black
      of the glass shows as a line round the safe area. */
@@ -343,10 +342,14 @@
   transform-origin: 0 0;
 }
 
+/* A container measures its box less the padding: the space the camera leaves. */
 .viewport {
   position: relative;
   box-sizing: border-box;
+  flex: none;
+  width: 100%;
   height: 100%;
+  container: device / size;
 
   &[data-with-safe-area] {
     padding: var(--device-safe-top) var(--device-safe-right) 0 var(--device-safe-left);
@@ -608,13 +611,16 @@
   position: absolute;
   left: calc(-78 * var(--device-unit));
   width: calc(156 * var(--device-unit));
-  height: calc(150 * var(--device-unit));
+  height: calc(138 * var(--device-unit));
   transform: translateZ(calc(-14 * var(--device-unit)));
 
+  /* Longer than its half of the box, and leaning it ends inside. */
   &::before {
     content: '';
     position: absolute;
-    inset: 0;
+    right: 0;
+    left: 0;
+    height: calc(150 * var(--device-unit));
     background:
       linear-gradient(90deg, rgba(0, 0, 0, 0.42), transparent 16% 84%, rgba(0, 0, 0, 0.42)),
       linear-gradient(var(--_from), rgba(0, 0, 0, 0.5), transparent 22% 60%, rgba(0, 0, 0, 0.38)),
@@ -623,9 +629,10 @@
 
   &[data-side='top'] {
     --_from: 0deg;
-    top: calc(-262 * var(--device-unit));
+    top: calc(-250 * var(--device-unit));
 
     &::before {
+      bottom: 0;
       border-radius: calc(26 * var(--device-unit)) calc(26 * var(--device-unit)) 0 0;
       transform: perspective(calc(1100 * var(--device-unit))) rotateX(24deg);
       transform-origin: 50% 100%;
@@ -637,6 +644,7 @@
     top: calc(112 * var(--device-unit));
 
     &::before {
+      top: 0;
       border-radius: 0 0 calc(26 * var(--device-unit)) calc(26 * var(--device-unit));
       transform: perspective(calc(1100 * var(--device-unit))) rotateX(-24deg);
       transform-origin: 50% 0;
@@ -671,14 +679,15 @@
     pointer-events: auto;
     touch-action: none;
 
+    /* Room for a finger: over the case, never out of the frame. */
     &::before {
       content: '';
       position: absolute;
       top: 50%;
-      left: 50%;
+      right: calc(-2 * var(--device-unit));
       width: max(100%, 28px);
       height: max(100%, 44px);
-      transform: translate(-20%, -50%);
+      transform: translateY(-50%);
     }
 
     &:focus-visible {

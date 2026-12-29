@@ -21,6 +21,7 @@ export type { DeviceWindowFactory, DeviceWindowProps } from './DeviceWindow';
 export { DeviceScreen } from './DeviceScreen';
 export type {
   DeviceScreenBaseProps,
+  DeviceScreenCssVariables,
   DeviceScreenFactory,
   DeviceScreenProps,
   DeviceScreenStylesNames,

@@ -1,8 +1,8 @@
 import {
   Box,
+  createVarsResolver,
   factory,
   getThemeColor,
-  useMantineTheme,
   useProps,
   useRandomClassName,
   useStyles,
@@ -46,10 +46,15 @@ export interface DeviceScreenProps
     StylesApiProps<DeviceScreenFactory>,
     ElementProps<'div'> {}
 
+export type DeviceScreenCssVariables = {
+  root: '--device-screen-width' | '--device-screen-background';
+};
+
 export type DeviceScreenFactory = Factory<{
   props: DeviceScreenProps;
   ref: HTMLDivElement;
   stylesNames: DeviceScreenStylesNames;
+  vars: DeviceScreenCssVariables;
 }>;
 
 const partClasses = { root: classes.layout, viewport: classes.viewport };
@@ -58,6 +63,15 @@ const defaultProps = {
   withSafeArea: true,
   scrollable: false,
 } satisfies Partial<DeviceScreenProps>;
+
+const varsResolver = createVarsResolver<DeviceScreenFactory>((theme, { bg }) => ({
+  root: {
+    // The style sheet paints the background, and a plain color would take its place.
+    '--device-screen-background': typeof bg === 'string' ? getThemeColor(bg, theme) : undefined,
+    // Responsive: DeviceMediaVariables writes it in a style sheet.
+    '--device-screen-width': undefined,
+  },
+}));
 
 export const DeviceScreen = factory<DeviceScreenFactory>((_props) => {
   const props = useProps('DeviceScreen', defaultProps, _props);
@@ -81,7 +95,6 @@ export const DeviceScreen = factory<DeviceScreenFactory>((_props) => {
   } = props;
 
   useDeviceContext();
-  const theme = useMantineTheme();
   const responsiveClassName = useRandomClassName();
 
   const getStyles = useStyles<DeviceScreenFactory>({
@@ -95,18 +108,13 @@ export const DeviceScreen = factory<DeviceScreenFactory>((_props) => {
     unstyled,
     attributes,
     vars,
+    varsResolver,
   });
-
-  // The style sheet paints the background, and a plain color would take its place.
-  const background = typeof bg === 'string' ? getThemeColor(bg, theme) : undefined;
 
   return (
     <Box
-      {...getStyles('root', {
-        className: responsiveClassName,
-        style: { '--device-screen-background': background },
-      })}
-      bg={background ? undefined : bg}
+      {...getStyles('root', { className: responsiveClassName })}
+      bg={typeof bg === 'string' ? undefined : bg}
       mod={mod}
       {...others}
     >
