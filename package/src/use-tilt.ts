@@ -1,4 +1,4 @@
-import { useIsomorphicEffect } from '@mantine/hooks';
+import { clamp, useIsomorphicEffect } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
 import { isMotionReduced } from './motion';
 
@@ -27,8 +27,6 @@ class Spring {
     return Math.abs(this.x - this.to) < 0.01 && Math.abs(this.v) < 0.05;
   }
 }
-
-const clamp = (value: number) => Math.min(1, Math.max(-1, value));
 
 class Tilt {
   max = 0;
@@ -82,8 +80,8 @@ class Tilt {
       const rect = root.getBoundingClientRect();
       root.setAttribute('data-tilting', '');
       aim(
-        clamp(((event.clientX - rect.left) / rect.width) * 2 - 1),
-        clamp(((event.clientY - rect.top) / rect.height) * 2 - 1)
+        clamp(((event.clientX - rect.left) / rect.width) * 2 - 1, -1, 1),
+        clamp(((event.clientY - rect.top) / rect.height) * 2 - 1, -1, 1)
       );
     };
 

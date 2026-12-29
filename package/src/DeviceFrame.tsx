@@ -1,6 +1,7 @@
 import {
   Box,
   createVarsResolver,
+  getThemeColor,
   parseThemeColor,
   rem,
   useMantineEnv,
@@ -10,7 +11,7 @@ import {
   type MantineColor,
   type MantineTheme,
 } from '@mantine/core';
-import { useMergedRef } from '@mantine/hooks';
+import { clamp, useMergedRef } from '@mantine/hooks';
 import React, { useRef } from 'react';
 import { Crown } from './Crown';
 import type { DeviceFactory, DeviceProps } from './Device';
@@ -41,7 +42,7 @@ function getMaterial(color: MantineColor, theme: MantineTheme) {
   if (parsed.isThemeColor && parsed.shade === undefined) {
     return `var(--mantine-color-${parsed.color}-6)`;
   }
-  return parsed.variable ? `var(${parsed.variable})` : parsed.value;
+  return getThemeColor(color, theme);
 }
 
 const varsResolver = createVarsResolver<DeviceFactory>(
@@ -123,10 +124,10 @@ export function DeviceFrame({ part, ..._props }: DeviceFrameProps) {
   const rig = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLDivElement>(null);
 
-  const maxTilt = tilt === true ? 10 : Math.min(20, Math.max(0, Number(tilt)));
+  const maxTilt = tilt === true ? 10 : clamp(Number(tilt), 0, 20);
   useTilt(root, rig, isTest ? 0 : maxTilt);
   useTurn(root, stage, orientation, isTest ? 0 : (transitionDuration ?? 600));
-  useLid(root, screen, closed, type);
+  useLid(root, screen, closed);
 
   const glass = (
     <div {...getStyles('glass')}>
@@ -140,7 +141,7 @@ export function DeviceFrame({ part, ..._props }: DeviceFrameProps) {
   return (
     <Box
       ref={useMergedRef(root, ref)}
-      {...getStyles('root', { className: responsiveClassName })}
+      {...getStyles('root', { focusable: true, className: responsiveClassName })}
       mod={[
         {
           type,

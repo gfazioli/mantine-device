@@ -93,6 +93,7 @@ export const DeviceScreen = factory<DeviceScreenFactory>((_props) => {
   return (
     <Box
       {...getStyles('root', {
+        focusable: true,
         className: responsiveClassName,
         style: { '--device-screen-background': background },
       })}
