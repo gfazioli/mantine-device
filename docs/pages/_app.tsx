@@ -7,7 +7,6 @@ import '@mantinex/mantine-logo/styles.css';
 // Component
 import '@gfazioli/mantine-device/styles.css';
 import '@gfazioli/mantine-dynamic-island/styles.css';
-import '@gfazioli/mantine-led/styles.css';
 import '@gfazioli/mantine-parallax/styles.css';
 import '@gfazioli/mantine-reflection/styles.css';
 import '@gfazioli/mantine-scene/styles.css';
