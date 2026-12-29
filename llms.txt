@@ -825,6 +825,10 @@ export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
 
 `size` is the width of the whole frame, and everything in the drawing follows it. A frame is never wider than its container. In a flex row it keeps its width and the rest makes room: `flex="0 1 auto"` lets it shrink too.
 
+## Video tutorial
+
+[Show your app in a device frame](https://www.youtube.com/watch?v=DgZYFEXJBHY): Install Device, put a small thermostat app on a laptop and press its buttons, give the same app a phone, a tablet and a watch with a layout for each, open and close the lid, pick a color, make the frame lean towards the pointer, turn the phone on its side, then make the crown of the watch a control you can drag.
+
 ## One app, every screen
 
 Here is one component on four devices. They share their state, so press + on one and the others follow:
