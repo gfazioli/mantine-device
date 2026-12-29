@@ -98,7 +98,8 @@ export function DeviceFrame({ part, ..._props }: DeviceFrameProps) {
 
   const isPane = type === 'browser' || type === 'window';
   const turns = type === 'phone' || type === 'tablet';
-  const color = _color ?? (isPane ? undefined : 'graphite');
+  // An empty color is none, as from a select with an empty option.
+  const color = _color || (isPane ? undefined : 'graphite');
   const orientation = turns ? _orientation : undefined;
   const closed = type === 'laptop' && !open;
   const cutout = getCutout(type, _cutout);
@@ -166,7 +167,7 @@ export function DeviceFrame({ part, ..._props }: DeviceFrameProps) {
           '--device-size': [size, rem],
           ...(isPane && { '--device-ratio': [ratio, String] }),
         }}
-        defaults={{ '--device-size': FRAME_SIZES[type] }}
+        defaults={{ '--device-size': FRAME_SIZES[type], '--device-ratio': defaultProps.ratio }}
       />
       <div ref={stage} {...getStyles('stage')}>
         <div ref={rig} {...getStyles('rig')}>

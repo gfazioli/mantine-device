@@ -36,7 +36,7 @@ Yarn workspaces monorepo with two workspaces: `package/` (npm package) and `docs
 
 - `DeviceFrame.tsx`: every frame. `Device.tsx` (types and statics) and `DevicePhone.tsx` to `DeviceWindow.tsx` only call it, one file each because `docgen` reads one component a file.
 - `drawings.tsx`: the pieces of each frame, `Crown.tsx`: the crown, a drawing or a slider.
-- `DeviceScreen.tsx`: the content laid out at a fixed width and scaled.
+- `DeviceScreen.tsx`: the content laid out at a fixed width and scaled. The root has the scale, the `viewport` inside it scrolls: on one element, a `position: fixed` would scroll away.
 - `use-tilt.ts` (the spring), `use-turn.ts` (the box and the centre while a device turns), `use-lid.ts` (`inert` and the focus of a shut laptop). They write on the elements: a frame never renders for a movement.
 - `Device.module.css`: the whole drawing. `DeviceMediaVariables.tsx`: the responsive props, as media queries.
 
@@ -69,6 +69,9 @@ The demos share an app, `docs/demos/_thermostat.tsx`. What the code tabs show is
 - The back of the lid needs `backface-visibility: hidden`, or it takes the clicks of the open screen.
 - The selectors of the frames use child combinators, so that a frame inside a frame keeps its own look.
 - `inert` is set in an effect and never rendered: with no script a laptop is open, and its screen has to work.
+- The root is a container, so it has no minimum width of its own: without `flex-shrink: 0` a flex row squeezes it to nothing.
+- What sticks out of the frame (the side buttons) is a `box-shadow`, which takes no room. A box there gives a scroll bar to a card as wide as the frame.
+- Every variable the root sets inline is `initial` in `.root`, or a frame inside a frame would take the outer one's.
 - `@mixin dark` adds a selector and wins over a plain rule, `@media print` included.
 
 ## Testing
