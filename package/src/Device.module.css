@@ -296,7 +296,7 @@
 
   /* Under a scaled layout the glass stays black: its last pixel is rarely whole. */
   &:not(:has(> .viewport)) {
-    background: var(--mantine-color-body);
+    background: var(--mantine-color-body, Canvas);
   }
 
   .root[data-closed] > .stage > .rig > .lid > .front > .glass > & {
@@ -309,7 +309,9 @@
   --_vw: var(--device-screen-width, var(--_gw));
   --_px: calc(var(--device-screen-width, var(--_gw)) / var(--_gw) * 1px);
   --_scale: tan(atan2(100cqw, calc(var(--_vw) * 1px)));
-  --_bg: var(--device-screen-background, var(--mantine-color-body));
+
+  /* `Canvas` is for a page with no script, which has no color scheme and none of Mantine's colors. */
+  --_bg: var(--device-screen-background, var(--mantine-color-body, Canvas));
   --device-safe-top: calc(var(--_cut) * var(--_px));
   --device-safe-left: 0px;
   --device-safe-right: 0px;
@@ -1017,7 +1019,7 @@
   /* No black border here, so no black under the screen: it would be a line along the foot. */
   & > .glass {
     inset: calc(var(--_bar) * var(--device-unit)) 0 0;
-    background: var(--mantine-color-body);
+    background: var(--mantine-color-body, Canvas);
     border-radius: 0 0 calc(var(--_r) * var(--device-unit)) calc(var(--_r) * var(--device-unit));
   }
 }
@@ -1053,8 +1055,20 @@
   grid-column: 1;
   width: calc(3 * var(--_dot) + 2 * var(--_gap));
   height: var(--_dot);
-  background: radial-gradient(circle closest-side, var(--_bar-dot) 94%, transparent)
-    calc(var(--_gap) / -2) 0 / calc(var(--_dot) + var(--_gap)) 100%;
+  direction: ltr;
+
+  /* The first dot, and the other two are its shadows: WebKit rounds the tile of a gradient. */
+  &::before {
+    content: '';
+    display: block;
+    width: var(--_dot);
+    height: 100%;
+    background: var(--_bar-dot);
+    border-radius: 50%;
+    box-shadow:
+      calc(var(--_dot) + var(--_gap)) 0 var(--_bar-dot),
+      calc(2 * (var(--_dot) + var(--_gap))) 0 var(--_bar-dot);
+  }
 
   &[data-side='end'] {
     grid-column: 3;
@@ -1139,6 +1153,11 @@
 }
 
 @media (forced-colors: active) {
+  /* No gradient is painted here, and black would show from under black text. */
+  .viewport {
+    background: Canvas;
+  }
+
   .body,
   .front,
   .back,
