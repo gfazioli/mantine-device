@@ -670,12 +670,18 @@ describe('Device', () => {
   });
 
   // A gradient changes at once, whatever its transition says: the deck lost its metal while the lid came down
-  it('never asks a transition to hold a background', () => {
+  it('keeps the metal of the deck until the lid is down', () => {
     const css = readFileSync(join(__dirname, 'Device.module.css'), 'utf8');
     const timed = [...css.matchAll(/transition:([^;]+);/g)].map(([, value]) => value);
     expect(timed.length).toBeGreaterThan(5);
     expect(timed.filter((value) => /\b(background|background-image|all)\b/.test(value))).toEqual(
       []
     );
+
+    const deck = css.slice(css.indexOf('\n.deck {'));
+    const shut = deck.slice(deck.indexOf('.root[data-closed]'), deck.indexOf('}'));
+    expect(shut).toContain('box-shadow: inset');
+    expect(shut).toContain('transition: box-shadow 0s calc(var(--_duration) * 0.8)');
+    expect(shut).not.toContain('background');
   });
 });
