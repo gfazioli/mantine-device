@@ -1,6 +1,6 @@
 {
   "name": "@gfazioli/mantine-device",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Phone, tablet, laptop, watch, browser and window frames in pure CSS, with live content on the screen.",
   "homepage": "https://gfazioli.github.io/mantine-device/",
   "packageManager": "yarn@4.0.1",
