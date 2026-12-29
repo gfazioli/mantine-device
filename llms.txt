@@ -1,0 +1,5022 @@
+# @gfazioli/mantine-device
+
+> Phone, tablet, laptop, watch, browser and window frames in pure CSS, with live content on the screen.
+
+- Version: 1.0.0
+- Install: `npm install @gfazioli/mantine-device`
+- Import: `import { Device } from '@gfazioli/mantine-device';`
+- Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-device/styles.css';`
+- Requires: @mantine/core >=9.0.0, @mantine/hooks >=9.0.0, react ^19.x, react-dom ^19.x
+- Documentation: https://gfazioli.github.io/mantine-device/
+- Source: https://github.com/gfazioli/mantine-device
+
+`Demo.tsx`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Button, Stack } from '@mantine/core';
+import { useInViewport } from '@mantine/hooks';
+import { useEffect, useState } from 'react';
+import { Thermostat, useHome } from './Thermostat';
+
+function Demo() {
+  const home = useHome();
+  const [open, setOpen] = useState(false);
+  const { ref, inViewport } = useInViewport<HTMLDivElement>();
+
+  // The lid opens when the laptop comes into view
+  useEffect(() => {
+    if (inViewport) {
+      setOpen(true);
+    }
+  }, [inViewport]);
+
+  return (
+    <Stack align="center" gap="xl" py="md">
+      <Device.Laptop ref={ref} open={open} color="silver" tilt size={680}>
+        <Device.Screen>
+          <Thermostat home={home} />
+        </Device.Screen>
+      </Device.Laptop>
+      <Button variant="default" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? 'Close the lid' : 'Open the lid'}
+      </Button>
+    </Stack>
+  );
+}
+```
+
+`Thermostat.tsx`:
+
+```tsx
+import { Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
+import classes from './Thermostat.module.css';
+
+const ARC = 'M 20.3 79.7 A 42 42 0 1 1 79.7 79.7';
+const WEEK = [52, 60, 48, 70, 82, 74];
+
+export const MIN = 15;
+export const MAX = 27;
+
+/** The state of the home: put it above the frames, and every screen shows the same one. */
+export function useHome() {
+  const [room, setRoom] = useState('Living');
+  const [rooms, setRooms] = useState({ Living: 20.5, Kitchen: 19, Study: 21.5 });
+  const temperature = rooms[room as keyof typeof rooms];
+
+  const setTemperature = (value: number) =>
+    setRooms({ ...rooms, [room]: Math.min(MAX, Math.max(MIN, value)) });
+
+  return { room, setRoom, rooms, temperature, setTemperature };
+}
+
+export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
+  const { room, setRoom, rooms, temperature, setTemperature } = home;
+  const share = ((temperature - MIN) / (MAX - MIN)) * 100;
+  const label = temperature > 21 ? 'Heating' : temperature < 18 ? 'Cooling' : 'Comfort';
+
+  return (
+    <div
+      className={classes.app}
+      data-hot={share > 50 || undefined}
+      style={{ '--share': `${share > 50 ? share * 2 - 100 : share * 2}%` } as React.CSSProperties}
+    >
+      <div className={classes.head}>
+        <Text fz={26} fw={700} lh={1.3}>
+          Home
+        </Text>
+        <Text fz={14} c="dimmed">
+          3 rooms, all quiet
+        </Text>
+      </div>
+
+      <div className={classes.rooms} role="group" aria-label="Room">
+        {Object.entries(rooms).map(([name, degrees]) => (
+          <UnstyledButton
+            key={name}
+            className={classes.room}
+            aria-pressed={name === room}
+            onClick={() => setRoom(name)}
+          >
+            {name}
+            <span>{degrees.toFixed(1)}°</span>
+          </UnstyledButton>
+        ))}
+      </div>
+
+      <div className={classes.dial}>
+        <div className={classes.face}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <path className={classes.track} d={ARC} />
+            <path
+              className={classes.arc}
+              d={ARC}
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.01, share)} 200`}
+            />
+          </svg>
+          <div className={classes.value} role="status">
+            {temperature.toFixed(1)}°<small>{label}</small>
+          </div>
+        </div>
+        <div className={classes.buttons}>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Cooler"
+            onClick={() => setTemperature(temperature - 0.5)}
+          >
+            −
+          </UnstyledButton>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Warmer"
+            onClick={() => setTemperature(temperature + 0.5)}
+          >
+            +
+          </UnstyledButton>
+        </div>
+      </div>
+
+      <div className={classes.week} aria-hidden>
+        {[...WEEK, 24 + share * 0.72].map((height, day) => (
+          <i key={day} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+`Thermostat.module.css`:
+
+```scss
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}
+```
+
+## Installation
+
+```bash
+npm install @gfazioli/mantine-device
+```
+
+After installation import package styles at the root of your application:
+
+```tsx
+import '@gfazioli/mantine-device/styles.css';
+```
+
+You can import styles within a layer `@layer mantine-device` by importing `@gfazioli/mantine-device/styles.layer.css` file.
+
+```tsx
+import '@gfazioli/mantine-device/styles.layer.css';
+```
+
+## Usage
+
+`Device` draws a frame, and what you put on its screen is your own interface, live:
+
+- `Device.Phone` and `Device.Tablet`, upright or on their side.
+- `Device.Laptop`, with a lid that opens and shuts.
+- `Device.Watch`, with a crown that can be a slider.
+- `Device.Browser` and `Device.Window`, a bar over a screen.
+- `Device.Screen` lays its children out at a fixed width, and scales them to the glass.
+
+The frames are pure CSS: no image, no SVG, and nothing to load.
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Button, Stack, Switch, Text, TextInput, Title } from '@mantine/core';
+import { useState } from 'react';
+
+function Demo() {
+  const [name, setName] = useState('');
+
+  return (
+    <Device.Phone mx="auto">
+      <Device.Screen>
+        <Stack p="lg" gap="lg">
+          <Title order={2}>Hello{name && `, ${name}`}</Title>
+          <Text c="dimmed">This is a real form, laid out 390px wide and scaled to the glass.</Text>
+          <TextInput
+            size="md"
+            label="Your name"
+            placeholder="Type it here"
+            value={name}
+            onChange={(event) => setName(event.currentTarget.value)}
+          />
+          <Switch size="md" label="Send me the news" defaultChecked />
+          <Button size="md" disabled={!name}>
+            Continue
+          </Button>
+        </Stack>
+      </Device.Screen>
+    </Device.Phone>
+  );
+}
+```
+
+Change the props to see what each of them does:
+
+`Demo.tsx`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Thermostat, useHome } from './Thermostat';
+
+function Demo() {
+  const home = useHome();
+
+  return (
+    <Device.Laptop color="silver" tilt={10} size={560} mx="auto">
+      <Device.Screen>
+        <Thermostat home={home} />
+      </Device.Screen>
+    </Device.Laptop>
+  );
+}
+```
+
+`Thermostat.tsx`:
+
+```tsx
+import { Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
+import classes from './Thermostat.module.css';
+
+const ARC = 'M 20.3 79.7 A 42 42 0 1 1 79.7 79.7';
+const WEEK = [52, 60, 48, 70, 82, 74];
+
+export const MIN = 15;
+export const MAX = 27;
+
+/** The state of the home: put it above the frames, and every screen shows the same one. */
+export function useHome() {
+  const [room, setRoom] = useState('Living');
+  const [rooms, setRooms] = useState({ Living: 20.5, Kitchen: 19, Study: 21.5 });
+  const temperature = rooms[room as keyof typeof rooms];
+
+  const setTemperature = (value: number) =>
+    setRooms({ ...rooms, [room]: Math.min(MAX, Math.max(MIN, value)) });
+
+  return { room, setRoom, rooms, temperature, setTemperature };
+}
+
+export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
+  const { room, setRoom, rooms, temperature, setTemperature } = home;
+  const share = ((temperature - MIN) / (MAX - MIN)) * 100;
+  const label = temperature > 21 ? 'Heating' : temperature < 18 ? 'Cooling' : 'Comfort';
+
+  return (
+    <div
+      className={classes.app}
+      data-hot={share > 50 || undefined}
+      style={{ '--share': `${share > 50 ? share * 2 - 100 : share * 2}%` } as React.CSSProperties}
+    >
+      <div className={classes.head}>
+        <Text fz={26} fw={700} lh={1.3}>
+          Home
+        </Text>
+        <Text fz={14} c="dimmed">
+          3 rooms, all quiet
+        </Text>
+      </div>
+
+      <div className={classes.rooms} role="group" aria-label="Room">
+        {Object.entries(rooms).map(([name, degrees]) => (
+          <UnstyledButton
+            key={name}
+            className={classes.room}
+            aria-pressed={name === room}
+            onClick={() => setRoom(name)}
+          >
+            {name}
+            <span>{degrees.toFixed(1)}°</span>
+          </UnstyledButton>
+        ))}
+      </div>
+
+      <div className={classes.dial}>
+        <div className={classes.face}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <path className={classes.track} d={ARC} />
+            <path
+              className={classes.arc}
+              d={ARC}
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.01, share)} 200`}
+            />
+          </svg>
+          <div className={classes.value} role="status">
+            {temperature.toFixed(1)}°<small>{label}</small>
+          </div>
+        </div>
+        <div className={classes.buttons}>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Cooler"
+            onClick={() => setTemperature(temperature - 0.5)}
+          >
+            −
+          </UnstyledButton>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Warmer"
+            onClick={() => setTemperature(temperature + 0.5)}
+          >
+            +
+          </UnstyledButton>
+        </div>
+      </div>
+
+      <div className={classes.week} aria-hidden>
+        {[...WEEK, 24 + share * 0.72].map((height, day) => (
+          <i key={day} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+`Thermostat.module.css`:
+
+```scss
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}
+```
+
+`size` is the width of the whole frame, and everything in the drawing follows it. A frame is never wider than its container. In a flex row it keeps its width and the rest makes room: `flex="0 1 auto"` lets it shrink too.
+
+## One app, every screen
+
+Here is one component on four devices. They share their state, so press + on one and the others follow:
+
+`Demo.tsx`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Flex } from '@mantine/core';
+import { Thermostat, useHome } from './Thermostat';
+
+function Demo() {
+  const home = useHome();
+  const app = (
+    <Device.Screen>
+      <Thermostat home={home} />
+    </Device.Screen>
+  );
+
+  return (
+    <Flex wrap="wrap" justify="center" align="center" gap={48}>
+      <Device.Laptop size={640}>{app}</Device.Laptop>
+      <Device.Tablet size={300}>{app}</Device.Tablet>
+      <Device.Phone size={190}>{app}</Device.Phone>
+      <Device.Watch size={130}>{app}</Device.Watch>
+    </Flex>
+  );
+}
+```
+
+`Thermostat.tsx`:
+
+```tsx
+import { Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
+import classes from './Thermostat.module.css';
+
+const ARC = 'M 20.3 79.7 A 42 42 0 1 1 79.7 79.7';
+const WEEK = [52, 60, 48, 70, 82, 74];
+
+export const MIN = 15;
+export const MAX = 27;
+
+/** The state of the home: put it above the frames, and every screen shows the same one. */
+export function useHome() {
+  const [room, setRoom] = useState('Living');
+  const [rooms, setRooms] = useState({ Living: 20.5, Kitchen: 19, Study: 21.5 });
+  const temperature = rooms[room as keyof typeof rooms];
+
+  const setTemperature = (value: number) =>
+    setRooms({ ...rooms, [room]: Math.min(MAX, Math.max(MIN, value)) });
+
+  return { room, setRoom, rooms, temperature, setTemperature };
+}
+
+export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
+  const { room, setRoom, rooms, temperature, setTemperature } = home;
+  const share = ((temperature - MIN) / (MAX - MIN)) * 100;
+  const label = temperature > 21 ? 'Heating' : temperature < 18 ? 'Cooling' : 'Comfort';
+
+  return (
+    <div
+      className={classes.app}
+      data-hot={share > 50 || undefined}
+      style={{ '--share': `${share > 50 ? share * 2 - 100 : share * 2}%` } as React.CSSProperties}
+    >
+      <div className={classes.head}>
+        <Text fz={26} fw={700} lh={1.3}>
+          Home
+        </Text>
+        <Text fz={14} c="dimmed">
+          3 rooms, all quiet
+        </Text>
+      </div>
+
+      <div className={classes.rooms} role="group" aria-label="Room">
+        {Object.entries(rooms).map(([name, degrees]) => (
+          <UnstyledButton
+            key={name}
+            className={classes.room}
+            aria-pressed={name === room}
+            onClick={() => setRoom(name)}
+          >
+            {name}
+            <span>{degrees.toFixed(1)}°</span>
+          </UnstyledButton>
+        ))}
+      </div>
+
+      <div className={classes.dial}>
+        <div className={classes.face}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <path className={classes.track} d={ARC} />
+            <path
+              className={classes.arc}
+              d={ARC}
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.01, share)} 200`}
+            />
+          </svg>
+          <div className={classes.value} role="status">
+            {temperature.toFixed(1)}°<small>{label}</small>
+          </div>
+        </div>
+        <div className={classes.buttons}>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Cooler"
+            onClick={() => setTemperature(temperature - 0.5)}
+          >
+            −
+          </UnstyledButton>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Warmer"
+            onClick={() => setTemperature(temperature + 0.5)}
+          >
+            +
+          </UnstyledButton>
+        </div>
+      </div>
+
+      <div className={classes.week} aria-hidden>
+        {[...WEEK, 24 + share * 0.72].map((height, day) => (
+          <i key={day} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+`Thermostat.module.css`:
+
+```scss
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}
+```
+
+The glass of every frame is a container named `device`, and so is a `Device.Screen`. A layout follows the screen it is on with a container query:
+
+```css
+@container device (min-width: 700px) {
+  .app {
+    grid-template-columns: 280px 1fr;
+  }
+}
+```
+
+## Device.Screen
+
+Children go straight on the glass, at the size it has on the page: right for a video, a picture or anything fluid. An interface made for a phone wants the width of a phone, whatever the size of the frame. That is `Device.Screen`:
+
+`Demo.tsx`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Group, Stack, Text } from '@mantine/core';
+import { Thermostat, useHome } from './Thermostat';
+
+function Demo() {
+  const home = useHome();
+  const app = <Thermostat home={home} />;
+
+  return (
+    <Group justify="center" align="flex-start" gap={40}>
+      <Stack align="center">
+        <Device.Phone size={210}>{app}</Device.Phone>
+        <Text size="sm">No Device.Screen</Text>
+      </Stack>
+      <Stack align="center">
+        <Device.Phone size={210}>
+          <Device.Screen>{app}</Device.Screen>
+        </Device.Phone>
+        <Text size="sm">Device.Screen, 390px</Text>
+      </Stack>
+      <Stack align="center">
+        <Device.Phone size={210}>
+          <Device.Screen width={820}>{app}</Device.Screen>
+        </Device.Phone>
+        <Text size="sm">width={'{820}'}</Text>
+      </Stack>
+    </Group>
+  );
+}
+```
+
+`Thermostat.tsx`:
+
+```tsx
+import { Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
+import classes from './Thermostat.module.css';
+
+const ARC = 'M 20.3 79.7 A 42 42 0 1 1 79.7 79.7';
+const WEEK = [52, 60, 48, 70, 82, 74];
+
+export const MIN = 15;
+export const MAX = 27;
+
+/** The state of the home: put it above the frames, and every screen shows the same one. */
+export function useHome() {
+  const [room, setRoom] = useState('Living');
+  const [rooms, setRooms] = useState({ Living: 20.5, Kitchen: 19, Study: 21.5 });
+  const temperature = rooms[room as keyof typeof rooms];
+
+  const setTemperature = (value: number) =>
+    setRooms({ ...rooms, [room]: Math.min(MAX, Math.max(MIN, value)) });
+
+  return { room, setRoom, rooms, temperature, setTemperature };
+}
+
+export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
+  const { room, setRoom, rooms, temperature, setTemperature } = home;
+  const share = ((temperature - MIN) / (MAX - MIN)) * 100;
+  const label = temperature > 21 ? 'Heating' : temperature < 18 ? 'Cooling' : 'Comfort';
+
+  return (
+    <div
+      className={classes.app}
+      data-hot={share > 50 || undefined}
+      style={{ '--share': `${share > 50 ? share * 2 - 100 : share * 2}%` } as React.CSSProperties}
+    >
+      <div className={classes.head}>
+        <Text fz={26} fw={700} lh={1.3}>
+          Home
+        </Text>
+        <Text fz={14} c="dimmed">
+          3 rooms, all quiet
+        </Text>
+      </div>
+
+      <div className={classes.rooms} role="group" aria-label="Room">
+        {Object.entries(rooms).map(([name, degrees]) => (
+          <UnstyledButton
+            key={name}
+            className={classes.room}
+            aria-pressed={name === room}
+            onClick={() => setRoom(name)}
+          >
+            {name}
+            <span>{degrees.toFixed(1)}°</span>
+          </UnstyledButton>
+        ))}
+      </div>
+
+      <div className={classes.dial}>
+        <div className={classes.face}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <path className={classes.track} d={ARC} />
+            <path
+              className={classes.arc}
+              d={ARC}
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.01, share)} 200`}
+            />
+          </svg>
+          <div className={classes.value} role="status">
+            {temperature.toFixed(1)}°<small>{label}</small>
+          </div>
+        </div>
+        <div className={classes.buttons}>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Cooler"
+            onClick={() => setTemperature(temperature - 0.5)}
+          >
+            −
+          </UnstyledButton>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Warmer"
+            onClick={() => setTemperature(temperature + 0.5)}
+          >
+            +
+          </UnstyledButton>
+        </div>
+      </div>
+
+      <div className={classes.week} aria-hidden>
+        {[...WEEK, 24 + share * 0.72].map((height, day) => (
+          <i key={day} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+`Thermostat.module.css`:
+
+```scss
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}
+```
+
+`width` is the width of the layout in px, and by default it is the one of the device: 390 for a phone, 820 for a tablet, 1280 for a laptop and a browser, 198 for a watch and 800 for a window. With `scrollable` a taller content scrolls inside the screen, and `viewportRef` and `viewportProps` reach the element that scrolls. The children are laid out as on a page: for a column or a grid put a `Stack` or a `SimpleGrid` inside, rather than `display` on the screen.
+
+Four things to know about a scaled screen:
+
+- Media queries still see the page and not the screen, so `visibleFrom` or `cols={{ sm: 2 }}` do not follow it. Use container queries, `SimpleGrid type="container"`, or an `iframe`.
+- Dropdowns and modals open in a portal, outside the frame and at full size. Pass `withinPortal={false}` to keep them in.
+- `position: fixed` is fixed to the screen, and stays there while the content scrolls.
+- A control gets smaller with the frame. Under 160px or so a screen is a picture: do not ask anyone to press what is on it.
+
+## Orientation
+
+`orientation` turns a phone or a tablet on its side. The content is laid out again at the other size, behind a short fade half-way:
+
+`Demo.tsx`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Button, Center, Stack } from '@mantine/core';
+import { useState } from 'react';
+import { Thermostat, useHome } from './Thermostat';
+
+function Demo() {
+  const home = useHome();
+  const [landscape, setLandscape] = useState(false);
+
+  return (
+    <Stack align="center" gap="xl">
+      <Center h={580} w="100%">
+        <Device.Phone size={270} orientation={landscape ? 'landscape' : 'portrait'}>
+          <Device.Screen>
+            <Thermostat home={home} />
+          </Device.Screen>
+        </Device.Phone>
+      </Center>
+      <Button variant="default" onClick={() => setLandscape(!landscape)}>
+        Turn the phone
+      </Button>
+    </Stack>
+  );
+}
+```
+
+`Thermostat.tsx`:
+
+```tsx
+import { Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
+import classes from './Thermostat.module.css';
+
+const ARC = 'M 20.3 79.7 A 42 42 0 1 1 79.7 79.7';
+const WEEK = [52, 60, 48, 70, 82, 74];
+
+export const MIN = 15;
+export const MAX = 27;
+
+/** The state of the home: put it above the frames, and every screen shows the same one. */
+export function useHome() {
+  const [room, setRoom] = useState('Living');
+  const [rooms, setRooms] = useState({ Living: 20.5, Kitchen: 19, Study: 21.5 });
+  const temperature = rooms[room as keyof typeof rooms];
+
+  const setTemperature = (value: number) =>
+    setRooms({ ...rooms, [room]: Math.min(MAX, Math.max(MIN, value)) });
+
+  return { room, setRoom, rooms, temperature, setTemperature };
+}
+
+export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
+  const { room, setRoom, rooms, temperature, setTemperature } = home;
+  const share = ((temperature - MIN) / (MAX - MIN)) * 100;
+  const label = temperature > 21 ? 'Heating' : temperature < 18 ? 'Cooling' : 'Comfort';
+
+  return (
+    <div
+      className={classes.app}
+      data-hot={share > 50 || undefined}
+      style={{ '--share': `${share > 50 ? share * 2 - 100 : share * 2}%` } as React.CSSProperties}
+    >
+      <div className={classes.head}>
+        <Text fz={26} fw={700} lh={1.3}>
+          Home
+        </Text>
+        <Text fz={14} c="dimmed">
+          3 rooms, all quiet
+        </Text>
+      </div>
+
+      <div className={classes.rooms} role="group" aria-label="Room">
+        {Object.entries(rooms).map(([name, degrees]) => (
+          <UnstyledButton
+            key={name}
+            className={classes.room}
+            aria-pressed={name === room}
+            onClick={() => setRoom(name)}
+          >
+            {name}
+            <span>{degrees.toFixed(1)}°</span>
+          </UnstyledButton>
+        ))}
+      </div>
+
+      <div className={classes.dial}>
+        <div className={classes.face}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <path className={classes.track} d={ARC} />
+            <path
+              className={classes.arc}
+              d={ARC}
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.01, share)} 200`}
+            />
+          </svg>
+          <div className={classes.value} role="status">
+            {temperature.toFixed(1)}°<small>{label}</small>
+          </div>
+        </div>
+        <div className={classes.buttons}>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Cooler"
+            onClick={() => setTemperature(temperature - 0.5)}
+          >
+            −
+          </UnstyledButton>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Warmer"
+            onClick={() => setTemperature(temperature + 0.5)}
+          >
+            +
+          </UnstyledButton>
+        </div>
+      </div>
+
+      <div className={classes.week} aria-hidden>
+        {[...WEEK, 24 + share * 0.72].map((height, day) => (
+          <i key={day} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+`Thermostat.module.css`:
+
+```scss
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}
+```
+
+On its side a device is wider, so give it a box as wide as it needs, as here: whatever shares its row moves at once.
+
+## Cutouts and safe area
+
+`cutout` is what the camera takes from the screen: `island`, `notch`, `hole` or `none`. A `Device.Screen` leaves that space free, at the top when the phone is upright and at both ends when it is on its side:
+
+`Demo.tsx`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Thermostat, useHome } from './Thermostat';
+
+function Demo() {
+  const home = useHome();
+
+  return (
+    <Device.Phone size={260} mx="auto">
+      <Device.Screen>
+        <Thermostat home={home} />
+      </Device.Screen>
+    </Device.Phone>
+  );
+}
+```
+
+`Thermostat.tsx`:
+
+```tsx
+import { Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
+import classes from './Thermostat.module.css';
+
+const ARC = 'M 20.3 79.7 A 42 42 0 1 1 79.7 79.7';
+const WEEK = [52, 60, 48, 70, 82, 74];
+
+export const MIN = 15;
+export const MAX = 27;
+
+/** The state of the home: put it above the frames, and every screen shows the same one. */
+export function useHome() {
+  const [room, setRoom] = useState('Living');
+  const [rooms, setRooms] = useState({ Living: 20.5, Kitchen: 19, Study: 21.5 });
+  const temperature = rooms[room as keyof typeof rooms];
+
+  const setTemperature = (value: number) =>
+    setRooms({ ...rooms, [room]: Math.min(MAX, Math.max(MIN, value)) });
+
+  return { room, setRoom, rooms, temperature, setTemperature };
+}
+
+export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
+  const { room, setRoom, rooms, temperature, setTemperature } = home;
+  const share = ((temperature - MIN) / (MAX - MIN)) * 100;
+  const label = temperature > 21 ? 'Heating' : temperature < 18 ? 'Cooling' : 'Comfort';
+
+  return (
+    <div
+      className={classes.app}
+      data-hot={share > 50 || undefined}
+      style={{ '--share': `${share > 50 ? share * 2 - 100 : share * 2}%` } as React.CSSProperties}
+    >
+      <div className={classes.head}>
+        <Text fz={26} fw={700} lh={1.3}>
+          Home
+        </Text>
+        <Text fz={14} c="dimmed">
+          3 rooms, all quiet
+        </Text>
+      </div>
+
+      <div className={classes.rooms} role="group" aria-label="Room">
+        {Object.entries(rooms).map(([name, degrees]) => (
+          <UnstyledButton
+            key={name}
+            className={classes.room}
+            aria-pressed={name === room}
+            onClick={() => setRoom(name)}
+          >
+            {name}
+            <span>{degrees.toFixed(1)}°</span>
+          </UnstyledButton>
+        ))}
+      </div>
+
+      <div className={classes.dial}>
+        <div className={classes.face}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <path className={classes.track} d={ARC} />
+            <path
+              className={classes.arc}
+              d={ARC}
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.01, share)} 200`}
+            />
+          </svg>
+          <div className={classes.value} role="status">
+            {temperature.toFixed(1)}°<small>{label}</small>
+          </div>
+        </div>
+        <div className={classes.buttons}>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Cooler"
+            onClick={() => setTemperature(temperature - 0.5)}
+          >
+            −
+          </UnstyledButton>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Warmer"
+            onClick={() => setTemperature(temperature + 0.5)}
+          >
+            +
+          </UnstyledButton>
+        </div>
+      </div>
+
+      <div className={classes.week} aria-hidden>
+        {[...WEEK, 24 + share * 0.72].map((height, day) => (
+          <i key={day} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+`Thermostat.module.css`:
+
+```scss
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}
+```
+
+With `withSafeArea={false}` your content goes under the cutout. To leave room in one part only, as in a header, use the variables `--device-safe-top`, `--device-safe-left` and `--device-safe-right`.
+
+A laptop has a `cutout` too, `notch` or `none`.
+
+## Opening the lid
+
+`open` moves the lid of a laptop. There is no state inside: the frame shows what you pass, so pair it with a button, or with `useInViewport` as the first demo does.
+
+What is on a shut screen stays mounted and keeps its state, and it cannot be reached: not by the pointer, the keyboard or a screen reader. If the focus was on it, it waits on the frame. Stop yourself what goes on by itself, as this [Mantine Video](https://gfazioli.github.io/mantine-video/) does with `playing`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Video } from '@gfazioli/mantine-video';
+import { Button, Stack } from '@mantine/core';
+import { useInViewport } from '@mantine/hooks';
+import { useState } from 'react';
+
+const videos = 'https://gfazioli.github.io/mantine-video/videos';
+
+function Demo() {
+  const [open, setOpen] = useState(true);
+  const { ref, inViewport } = useInViewport();
+
+  return (
+    <Stack ref={ref} align="center" gap="xl">
+      <Device.Laptop open={open} cutout="notch" size={620}>
+        <Video
+          asBackground
+          src={`${videos}/showcase.mp4`}
+          poster={`${videos}/showcase-poster.jpg`}
+          playing={open && inViewport}
+        />
+      </Device.Laptop>
+      <Button variant="default" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? 'Close the lid' : 'Open the lid'}
+      </Button>
+    </Stack>
+  );
+}
+```
+
+## Tilt
+
+With `tilt` a frame leans towards the mouse or the pen, up to 10 degrees, or as many as you pass, 20 at most. A finger does not tilt it. What is on the screen can still be pressed while it leans. Here it stands on a [Mantine Scene](https://gfazioli.github.io/mantine-scene/):
+
+`Demo.tsx`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Scene } from '@gfazioli/mantine-scene';
+import { Box } from '@mantine/core';
+import { Thermostat, useHome } from './Thermostat';
+
+function Demo() {
+  const home = useHome();
+
+  return (
+    <Box pos="relative" py={56} px="md" style={{ overflow: 'hidden', borderRadius: 12 }}>
+      <Scene interactive>
+        <Scene.Glow color="orange" size={520} blur={90} opacity={0.35} top="15%" left="30%" />
+        <Scene.DotGrid opacity={0.3} fade="radial" />
+      </Scene>
+      <Device.Laptop tilt={14} size={560} pos="relative" mx="auto">
+        <Device.Screen>
+          <Thermostat home={home} />
+        </Device.Screen>
+      </Device.Laptop>
+    </Box>
+  );
+}
+```
+
+`Thermostat.tsx`:
+
+```tsx
+import { Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
+import classes from './Thermostat.module.css';
+
+const ARC = 'M 20.3 79.7 A 42 42 0 1 1 79.7 79.7';
+const WEEK = [52, 60, 48, 70, 82, 74];
+
+export const MIN = 15;
+export const MAX = 27;
+
+/** The state of the home: put it above the frames, and every screen shows the same one. */
+export function useHome() {
+  const [room, setRoom] = useState('Living');
+  const [rooms, setRooms] = useState({ Living: 20.5, Kitchen: 19, Study: 21.5 });
+  const temperature = rooms[room as keyof typeof rooms];
+
+  const setTemperature = (value: number) =>
+    setRooms({ ...rooms, [room]: Math.min(MAX, Math.max(MIN, value)) });
+
+  return { room, setRoom, rooms, temperature, setTemperature };
+}
+
+export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
+  const { room, setRoom, rooms, temperature, setTemperature } = home;
+  const share = ((temperature - MIN) / (MAX - MIN)) * 100;
+  const label = temperature > 21 ? 'Heating' : temperature < 18 ? 'Cooling' : 'Comfort';
+
+  return (
+    <div
+      className={classes.app}
+      data-hot={share > 50 || undefined}
+      style={{ '--share': `${share > 50 ? share * 2 - 100 : share * 2}%` } as React.CSSProperties}
+    >
+      <div className={classes.head}>
+        <Text fz={26} fw={700} lh={1.3}>
+          Home
+        </Text>
+        <Text fz={14} c="dimmed">
+          3 rooms, all quiet
+        </Text>
+      </div>
+
+      <div className={classes.rooms} role="group" aria-label="Room">
+        {Object.entries(rooms).map(([name, degrees]) => (
+          <UnstyledButton
+            key={name}
+            className={classes.room}
+            aria-pressed={name === room}
+            onClick={() => setRoom(name)}
+          >
+            {name}
+            <span>{degrees.toFixed(1)}°</span>
+          </UnstyledButton>
+        ))}
+      </div>
+
+      <div className={classes.dial}>
+        <div className={classes.face}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <path className={classes.track} d={ARC} />
+            <path
+              className={classes.arc}
+              d={ARC}
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.01, share)} 200`}
+            />
+          </svg>
+          <div className={classes.value} role="status">
+            {temperature.toFixed(1)}°<small>{label}</small>
+          </div>
+        </div>
+        <div className={classes.buttons}>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Cooler"
+            onClick={() => setTemperature(temperature - 0.5)}
+          >
+            −
+          </UnstyledButton>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Warmer"
+            onClick={() => setTemperature(temperature + 0.5)}
+          >
+            +
+          </UnstyledButton>
+        </div>
+      </div>
+
+      <div className={classes.week} aria-hidden>
+        {[...WEEK, 24 + share * 0.72].map((height, day) => (
+          <i key={day} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+`Thermostat.module.css`:
+
+```scss
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}
+```
+
+A corner that comes forward leaves the box of the frame by a tenth of its width. When a frame touches the edge of the page, put `overflow-x: clip` on its section.
+
+## Watch and crown
+
+The crown is part of the drawing. Pass an object and it becomes a slider, for the pointer and the keyboard:
+
+`Demo.tsx`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Center } from '@mantine/core';
+import { MAX, MIN, Thermostat, useHome } from './Thermostat';
+
+function Demo() {
+  const home = useHome();
+
+  return (
+    <Center>
+      <Device.Watch
+        size={260}
+        color="silver"
+        strapColor="orange.7"
+        crown={{
+          value: home.temperature,
+          onChange: home.setTemperature,
+          label: 'Temperature',
+          min: MIN,
+          max: MAX,
+          step: 0.5,
+          valueText: (value) => `${value.toFixed(1)} degrees`,
+        }}
+      >
+        <Device.Screen>
+          <Thermostat home={home} />
+        </Device.Screen>
+      </Device.Watch>
+    </Center>
+  );
+}
+```
+
+`Thermostat.tsx`:
+
+```tsx
+import { Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
+import classes from './Thermostat.module.css';
+
+const ARC = 'M 20.3 79.7 A 42 42 0 1 1 79.7 79.7';
+const WEEK = [52, 60, 48, 70, 82, 74];
+
+export const MIN = 15;
+export const MAX = 27;
+
+/** The state of the home: put it above the frames, and every screen shows the same one. */
+export function useHome() {
+  const [room, setRoom] = useState('Living');
+  const [rooms, setRooms] = useState({ Living: 20.5, Kitchen: 19, Study: 21.5 });
+  const temperature = rooms[room as keyof typeof rooms];
+
+  const setTemperature = (value: number) =>
+    setRooms({ ...rooms, [room]: Math.min(MAX, Math.max(MIN, value)) });
+
+  return { room, setRoom, rooms, temperature, setTemperature };
+}
+
+export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
+  const { room, setRoom, rooms, temperature, setTemperature } = home;
+  const share = ((temperature - MIN) / (MAX - MIN)) * 100;
+  const label = temperature > 21 ? 'Heating' : temperature < 18 ? 'Cooling' : 'Comfort';
+
+  return (
+    <div
+      className={classes.app}
+      data-hot={share > 50 || undefined}
+      style={{ '--share': `${share > 50 ? share * 2 - 100 : share * 2}%` } as React.CSSProperties}
+    >
+      <div className={classes.head}>
+        <Text fz={26} fw={700} lh={1.3}>
+          Home
+        </Text>
+        <Text fz={14} c="dimmed">
+          3 rooms, all quiet
+        </Text>
+      </div>
+
+      <div className={classes.rooms} role="group" aria-label="Room">
+        {Object.entries(rooms).map(([name, degrees]) => (
+          <UnstyledButton
+            key={name}
+            className={classes.room}
+            aria-pressed={name === room}
+            onClick={() => setRoom(name)}
+          >
+            {name}
+            <span>{degrees.toFixed(1)}°</span>
+          </UnstyledButton>
+        ))}
+      </div>
+
+      <div className={classes.dial}>
+        <div className={classes.face}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <path className={classes.track} d={ARC} />
+            <path
+              className={classes.arc}
+              d={ARC}
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.01, share)} 200`}
+            />
+          </svg>
+          <div className={classes.value} role="status">
+            {temperature.toFixed(1)}°<small>{label}</small>
+          </div>
+        </div>
+        <div className={classes.buttons}>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Cooler"
+            onClick={() => setTemperature(temperature - 0.5)}
+          >
+            −
+          </UnstyledButton>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Warmer"
+            onClick={() => setTemperature(temperature + 0.5)}
+          >
+            +
+          </UnstyledButton>
+        </div>
+      </div>
+
+      <div className={classes.week} aria-hidden>
+        {[...WEEK, 24 + share * 0.72].map((height, day) => (
+          <i key={day} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+`Thermostat.module.css`:
+
+```scss
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}
+```
+
+`strapColor` colors the strap, and `withStrap={false}` leaves the case alone.
+
+## Finishes
+
+`graphite`, `silver` and `sand` are the finishes of a device, the same in light and dark. Any other color becomes a metal of that hue:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Center, ColorInput, Flex, Stack, Text } from '@mantine/core';
+import { useState } from 'react';
+
+function Demo() {
+  const [color, setColor] = useState('#7048e8');
+
+  return (
+    <Stack align="center" gap="xl">
+      <Flex wrap="wrap" justify="center" gap={28}>
+        {['graphite', 'silver', 'sand', 'teal', color].map((finish, index) => (
+          <Device.Phone key={index} size={116} color={finish}>
+            <Device.Screen>
+              <Center h="100%">
+                <Text fz={56} fw={700}>
+                  {finish}
+                </Text>
+              </Center>
+            </Device.Screen>
+          </Device.Phone>
+        ))}
+      </Flex>
+      <ColorInput label="Your color" value={color} onChange={setColor} />
+    </Stack>
+  );
+}
+```
+
+A browser and a window have no finish by default, and their bar follows the color scheme.
+
+## Browser and window
+
+`url` is the text of the address and `title` the one of the bar, and `controls` puts the three dots on one side or the other. `ratio` is the width of the screen divided by its height:
+
+`Demo.tsx`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Thermostat, useHome } from './Thermostat';
+
+function Demo() {
+  const home = useHome();
+
+  return (
+    <Device.Window title="Home" mx="auto">
+      <Device.Screen>
+        <Thermostat home={home} />
+      </Device.Screen>
+    </Device.Window>
+  );
+}
+```
+
+`Thermostat.tsx`:
+
+```tsx
+import { Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
+import classes from './Thermostat.module.css';
+
+const ARC = 'M 20.3 79.7 A 42 42 0 1 1 79.7 79.7';
+const WEEK = [52, 60, 48, 70, 82, 74];
+
+export const MIN = 15;
+export const MAX = 27;
+
+/** The state of the home: put it above the frames, and every screen shows the same one. */
+export function useHome() {
+  const [room, setRoom] = useState('Living');
+  const [rooms, setRooms] = useState({ Living: 20.5, Kitchen: 19, Study: 21.5 });
+  const temperature = rooms[room as keyof typeof rooms];
+
+  const setTemperature = (value: number) =>
+    setRooms({ ...rooms, [room]: Math.min(MAX, Math.max(MIN, value)) });
+
+  return { room, setRoom, rooms, temperature, setTemperature };
+}
+
+export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
+  const { room, setRoom, rooms, temperature, setTemperature } = home;
+  const share = ((temperature - MIN) / (MAX - MIN)) * 100;
+  const label = temperature > 21 ? 'Heating' : temperature < 18 ? 'Cooling' : 'Comfort';
+
+  return (
+    <div
+      className={classes.app}
+      data-hot={share > 50 || undefined}
+      style={{ '--share': `${share > 50 ? share * 2 - 100 : share * 2}%` } as React.CSSProperties}
+    >
+      <div className={classes.head}>
+        <Text fz={26} fw={700} lh={1.3}>
+          Home
+        </Text>
+        <Text fz={14} c="dimmed">
+          3 rooms, all quiet
+        </Text>
+      </div>
+
+      <div className={classes.rooms} role="group" aria-label="Room">
+        {Object.entries(rooms).map(([name, degrees]) => (
+          <UnstyledButton
+            key={name}
+            className={classes.room}
+            aria-pressed={name === room}
+            onClick={() => setRoom(name)}
+          >
+            {name}
+            <span>{degrees.toFixed(1)}°</span>
+          </UnstyledButton>
+        ))}
+      </div>
+
+      <div className={classes.dial}>
+        <div className={classes.face}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <path className={classes.track} d={ARC} />
+            <path
+              className={classes.arc}
+              d={ARC}
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.01, share)} 200`}
+            />
+          </svg>
+          <div className={classes.value} role="status">
+            {temperature.toFixed(1)}°<small>{label}</small>
+          </div>
+        </div>
+        <div className={classes.buttons}>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Cooler"
+            onClick={() => setTemperature(temperature - 0.5)}
+          >
+            −
+          </UnstyledButton>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Warmer"
+            onClick={() => setTemperature(temperature + 0.5)}
+          >
+            +
+          </UnstyledButton>
+        </div>
+      </div>
+
+      <div className={classes.week} aria-hidden>
+        {[...WEEK, 24 + share * 0.72].map((height, day) => (
+          <i key={day} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+`Thermostat.module.css`:
+
+```scss
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}
+```
+
+The bar is a drawing. For a window to drag, resize and close, use [Mantine Window](https://gfazioli.github.io/mantine-window/).
+
+A whole page goes in an `iframe`, where its media queries work too:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+
+function Demo() {
+  return (
+    <Device.Browser url="gfazioli.github.io/mantine-led" size={640} mx="auto">
+      <Device.Screen width={1280}>
+        <iframe
+          src="https://gfazioli.github.io/mantine-led/"
+          title="Mantine LED documentation"
+          loading="lazy"
+          style={{ display: 'block', width: '100%', height: '100%', border: 0 }}
+        />
+      </Device.Screen>
+    </Device.Browser>
+  );
+}
+```
+
+## Switching device
+
+`Device` takes the frame as a prop, `type`. Each frame ignores the props it has no use for:
+
+`Demo.tsx`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { SegmentedControl, Stack } from '@mantine/core';
+import { useState } from 'react';
+import { Thermostat, useHome } from './Thermostat';
+
+type View = 'phone' | 'tablet' | 'laptop';
+
+const sizes = { phone: 260, tablet: 420, laptop: 680 };
+
+function Demo() {
+  const home = useHome();
+  const [view, setView] = useState<View>('phone');
+
+  return (
+    <Stack align="center" gap="xl">
+      <SegmentedControl
+        value={view}
+        onChange={(value) => setView(value as View)}
+        data={[
+          { value: 'phone', label: 'Phone' },
+          { value: 'tablet', label: 'Tablet' },
+          { value: 'laptop', label: 'Laptop' },
+        ]}
+      />
+      <Device type={view} size={sizes[view]}>
+        <Device.Screen>
+          <Thermostat home={home} />
+        </Device.Screen>
+      </Device>
+    </Stack>
+  );
+}
+```
+
+`Thermostat.tsx`:
+
+```tsx
+import { Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
+import classes from './Thermostat.module.css';
+
+const ARC = 'M 20.3 79.7 A 42 42 0 1 1 79.7 79.7';
+const WEEK = [52, 60, 48, 70, 82, 74];
+
+export const MIN = 15;
+export const MAX = 27;
+
+/** The state of the home: put it above the frames, and every screen shows the same one. */
+export function useHome() {
+  const [room, setRoom] = useState('Living');
+  const [rooms, setRooms] = useState({ Living: 20.5, Kitchen: 19, Study: 21.5 });
+  const temperature = rooms[room as keyof typeof rooms];
+
+  const setTemperature = (value: number) =>
+    setRooms({ ...rooms, [room]: Math.min(MAX, Math.max(MIN, value)) });
+
+  return { room, setRoom, rooms, temperature, setTemperature };
+}
+
+export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
+  const { room, setRoom, rooms, temperature, setTemperature } = home;
+  const share = ((temperature - MIN) / (MAX - MIN)) * 100;
+  const label = temperature > 21 ? 'Heating' : temperature < 18 ? 'Cooling' : 'Comfort';
+
+  return (
+    <div
+      className={classes.app}
+      data-hot={share > 50 || undefined}
+      style={{ '--share': `${share > 50 ? share * 2 - 100 : share * 2}%` } as React.CSSProperties}
+    >
+      <div className={classes.head}>
+        <Text fz={26} fw={700} lh={1.3}>
+          Home
+        </Text>
+        <Text fz={14} c="dimmed">
+          3 rooms, all quiet
+        </Text>
+      </div>
+
+      <div className={classes.rooms} role="group" aria-label="Room">
+        {Object.entries(rooms).map(([name, degrees]) => (
+          <UnstyledButton
+            key={name}
+            className={classes.room}
+            aria-pressed={name === room}
+            onClick={() => setRoom(name)}
+          >
+            {name}
+            <span>{degrees.toFixed(1)}°</span>
+          </UnstyledButton>
+        ))}
+      </div>
+
+      <div className={classes.dial}>
+        <div className={classes.face}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <path className={classes.track} d={ARC} />
+            <path
+              className={classes.arc}
+              d={ARC}
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.01, share)} 200`}
+            />
+          </svg>
+          <div className={classes.value} role="status">
+            {temperature.toFixed(1)}°<small>{label}</small>
+          </div>
+        </div>
+        <div className={classes.buttons}>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Cooler"
+            onClick={() => setTemperature(temperature - 0.5)}
+          >
+            −
+          </UnstyledButton>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Warmer"
+            onClick={() => setTemperature(temperature + 0.5)}
+          >
+            +
+          </UnstyledButton>
+        </div>
+      </div>
+
+      <div className={classes.week} aria-hidden>
+        {[...WEEK, 24 + share * 0.72].map((height, day) => (
+          <i key={day} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+`Thermostat.module.css`:
+
+```scss
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}
+```
+
+Between a phone and a laptop the content is mounted again: keep its state above the frame, as here.
+
+## With Dynamic Island
+
+An island of [Mantine Dynamic Island](https://gfazioli.github.io/mantine-dynamic-island/) is as large as the one that is drawn, so it can take its place, and open:
+
+`Demo.tsx`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { DynamicIsland } from '@gfazioli/mantine-dynamic-island';
+import { Text } from '@mantine/core';
+import { IconFlameFilled } from '@tabler/icons-react';
+import { Thermostat, useHome } from './Thermostat';
+
+function Demo() {
+  const home = useHome();
+
+  return (
+    <Device.Phone cutout="none" mx="auto">
+      <Device.Screen>
+        <DynamicIsland position="top" offset={12} size={36}>
+          <DynamicIsland.Compact leading={<IconFlameFilled size={14} />} trailing="12 min">
+            {home.room}
+          </DynamicIsland.Compact>
+          <DynamicIsland.Expanded>
+            <Text fw={700}>{home.room} is warming up</Text>
+            <Text fz="sm" opacity={0.7}>
+              {home.temperature.toFixed(1)}° in 12 minutes
+            </Text>
+          </DynamicIsland.Expanded>
+        </DynamicIsland>
+        <div style={{ boxSizing: 'border-box', height: '100%', paddingTop: 54 }}>
+          <Thermostat home={home} />
+        </div>
+      </Device.Screen>
+    </Device.Phone>
+  );
+}
+```
+
+`Thermostat.tsx`:
+
+```tsx
+import { Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
+import classes from './Thermostat.module.css';
+
+const ARC = 'M 20.3 79.7 A 42 42 0 1 1 79.7 79.7';
+const WEEK = [52, 60, 48, 70, 82, 74];
+
+export const MIN = 15;
+export const MAX = 27;
+
+/** The state of the home: put it above the frames, and every screen shows the same one. */
+export function useHome() {
+  const [room, setRoom] = useState('Living');
+  const [rooms, setRooms] = useState({ Living: 20.5, Kitchen: 19, Study: 21.5 });
+  const temperature = rooms[room as keyof typeof rooms];
+
+  const setTemperature = (value: number) =>
+    setRooms({ ...rooms, [room]: Math.min(MAX, Math.max(MIN, value)) });
+
+  return { room, setRoom, rooms, temperature, setTemperature };
+}
+
+export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
+  const { room, setRoom, rooms, temperature, setTemperature } = home;
+  const share = ((temperature - MIN) / (MAX - MIN)) * 100;
+  const label = temperature > 21 ? 'Heating' : temperature < 18 ? 'Cooling' : 'Comfort';
+
+  return (
+    <div
+      className={classes.app}
+      data-hot={share > 50 || undefined}
+      style={{ '--share': `${share > 50 ? share * 2 - 100 : share * 2}%` } as React.CSSProperties}
+    >
+      <div className={classes.head}>
+        <Text fz={26} fw={700} lh={1.3}>
+          Home
+        </Text>
+        <Text fz={14} c="dimmed">
+          3 rooms, all quiet
+        </Text>
+      </div>
+
+      <div className={classes.rooms} role="group" aria-label="Room">
+        {Object.entries(rooms).map(([name, degrees]) => (
+          <UnstyledButton
+            key={name}
+            className={classes.room}
+            aria-pressed={name === room}
+            onClick={() => setRoom(name)}
+          >
+            {name}
+            <span>{degrees.toFixed(1)}°</span>
+          </UnstyledButton>
+        ))}
+      </div>
+
+      <div className={classes.dial}>
+        <div className={classes.face}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <path className={classes.track} d={ARC} />
+            <path
+              className={classes.arc}
+              d={ARC}
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.01, share)} 200`}
+            />
+          </svg>
+          <div className={classes.value} role="status">
+            {temperature.toFixed(1)}°<small>{label}</small>
+          </div>
+        </div>
+        <div className={classes.buttons}>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Cooler"
+            onClick={() => setTemperature(temperature - 0.5)}
+          >
+            −
+          </UnstyledButton>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Warmer"
+            onClick={() => setTemperature(temperature + 0.5)}
+          >
+            +
+          </UnstyledButton>
+        </div>
+      </div>
+
+      <div className={classes.week} aria-hidden>
+        {[...WEEK, 24 + share * 0.72].map((height, day) => (
+          <i key={day} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+`Thermostat.module.css`:
+
+```scss
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}
+```
+
+## With Reflection
+
+[Mantine Reflection](https://gfazioli.github.io/mantine-reflection/) puts a browser on a shiny floor. It renders its children twice, so the screen holds a picture and not a control:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Reflection } from '@gfazioli/mantine-reflection';
+import { Center, Image } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Center pt="md" pb={110}>
+      <Reflection shadow={false} reflectionDistance={6} reflectionOpacity={0.4} reflectionEnd={35}>
+        <Device.Browser url="gfazioli.github.io/mantine-video" size={{ base: 280, sm: 480 }} withShadow={false}>
+          <Image
+            src="https://gfazioli.github.io/mantine-video/videos/manta-poster.jpg"
+            alt="A manta ray under water"
+            h="100%"
+          />
+        </Device.Browser>
+      </Reflection>
+    </Center>
+  );
+}
+```
+
+## With Parallax
+
+[Mantine Parallax](https://gfazioli.github.io/mantine-parallax/) moves the frame and what floats around it, and follows the gyroscope of a phone. It turns the frame itself, so leave `tilt` off:
+
+`Demo.tsx`:
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+import { Parallax } from '@gfazioli/mantine-parallax';
+import { Badge, Box } from '@mantine/core';
+import { Thermostat, useHome } from './Thermostat';
+
+function Demo() {
+  const home = useHome();
+
+  return (
+    <Box maw={520} mx="auto" py={48} px="lg">
+      <Parallax threshold={24}>
+        <Device.Browser url="home.example" size={520} withShadow={false}>
+          <Device.Screen>
+            <Thermostat home={home} />
+          </Device.Screen>
+        </Device.Browser>
+        <Parallax.Layer depth={0} z={60} pos="absolute" top={-14} right={-18}>
+          <Badge size="xl" color="orange">
+            Heating
+          </Badge>
+        </Parallax.Layer>
+        <Parallax.Layer depth={0} z={90} pos="absolute" bottom={40} left={-24}>
+          <Badge size="xl" color="blue">
+            3 rooms
+          </Badge>
+        </Parallax.Layer>
+      </Parallax>
+    </Box>
+  );
+}
+```
+
+`Thermostat.tsx`:
+
+```tsx
+import { Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
+import classes from './Thermostat.module.css';
+
+const ARC = 'M 20.3 79.7 A 42 42 0 1 1 79.7 79.7';
+const WEEK = [52, 60, 48, 70, 82, 74];
+
+export const MIN = 15;
+export const MAX = 27;
+
+/** The state of the home: put it above the frames, and every screen shows the same one. */
+export function useHome() {
+  const [room, setRoom] = useState('Living');
+  const [rooms, setRooms] = useState({ Living: 20.5, Kitchen: 19, Study: 21.5 });
+  const temperature = rooms[room as keyof typeof rooms];
+
+  const setTemperature = (value: number) =>
+    setRooms({ ...rooms, [room]: Math.min(MAX, Math.max(MIN, value)) });
+
+  return { room, setRoom, rooms, temperature, setTemperature };
+}
+
+export function Thermostat({ home }: { home: ReturnType<typeof useHome> }) {
+  const { room, setRoom, rooms, temperature, setTemperature } = home;
+  const share = ((temperature - MIN) / (MAX - MIN)) * 100;
+  const label = temperature > 21 ? 'Heating' : temperature < 18 ? 'Cooling' : 'Comfort';
+
+  return (
+    <div
+      className={classes.app}
+      data-hot={share > 50 || undefined}
+      style={{ '--share': `${share > 50 ? share * 2 - 100 : share * 2}%` } as React.CSSProperties}
+    >
+      <div className={classes.head}>
+        <Text fz={26} fw={700} lh={1.3}>
+          Home
+        </Text>
+        <Text fz={14} c="dimmed">
+          3 rooms, all quiet
+        </Text>
+      </div>
+
+      <div className={classes.rooms} role="group" aria-label="Room">
+        {Object.entries(rooms).map(([name, degrees]) => (
+          <UnstyledButton
+            key={name}
+            className={classes.room}
+            aria-pressed={name === room}
+            onClick={() => setRoom(name)}
+          >
+            {name}
+            <span>{degrees.toFixed(1)}°</span>
+          </UnstyledButton>
+        ))}
+      </div>
+
+      <div className={classes.dial}>
+        <div className={classes.face}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <path className={classes.track} d={ARC} />
+            <path
+              className={classes.arc}
+              d={ARC}
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.01, share)} 200`}
+            />
+          </svg>
+          <div className={classes.value} role="status">
+            {temperature.toFixed(1)}°<small>{label}</small>
+          </div>
+        </div>
+        <div className={classes.buttons}>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Cooler"
+            onClick={() => setTemperature(temperature - 0.5)}
+          >
+            −
+          </UnstyledButton>
+          <UnstyledButton
+            className={classes.button}
+            aria-label="Warmer"
+            onClick={() => setTemperature(temperature + 0.5)}
+          >
+            +
+          </UnstyledButton>
+        </div>
+      </div>
+
+      <div className={classes.week} aria-hidden>
+        {[...WEEK, 24 + share * 0.72].map((height, day) => (
+          <i key={day} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+`Thermostat.module.css`:
+
+```scss
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}
+```
+
+## Responsive
+
+`size` and `ratio` take an object with a value for each breakpoint, and so does the `width` of a `Device.Screen`. They become media queries: nothing renders again when the window changes.
+
+```tsx
+<Device.Laptop size={{ base: 320, sm: 480, md: 720 }} />
+```
+
+## Server components
+
+The parts with a dot, like `Device.Phone`, need a client component. From a server component import the same parts by their own name: `DevicePhone`, `DeviceTablet`, `DeviceLaptop`, `DeviceWatch`, `DeviceBrowser`, `DeviceWindow` and `DeviceScreen`.
+
+## Motion
+
+The lid and the turn are CSS transitions, and `transitionDuration` sets how long they take. The tilt runs only while the frame moves. With `prefers-reduced-motion` there is no tilt, and the lid and the turn go straight to their end.
+
+## Accessibility
+
+- Everything that is drawn is hidden from assistive technology, `url` and `title` included. The content of the screen keeps its meaning and its place in the page.
+- A frame has no role and no name. When it is one, pass `role="group"` and an `aria-label`.
+- On the button that opens a laptop put `aria-expanded`.
+- A crown with an object is a `slider`: arrows for one step, Page Up and Page Down for four, Home and End for the ends.
+- Without JavaScript a laptop is always shown open, and printed too.
+
+## Styles API
+
+`Device` supports [Styles API](https://mantine.dev/styles/styles-api/), you can add styles to any inner element of the component with `classNames` prop. Follow [Styles API](https://mantine.dev/styles/styles-api/) documentation to learn more.
+
+```tsx
+import { Device } from '@gfazioli/mantine-device';
+
+function Demo() {
+  return (
+    <Device.Laptop size={480} mx="auto">
+      <Device.Screen />
+    </Device.Laptop>
+  );
+}
+```
+
+## Props
+
+### Device props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | - | What is on the screen. A `Device.Screen` lays it out at a fixed width and scales it to the glass, anything else fills the glass as it is |
+| `color` | `"silver" \| DefaultMantineColor \| "graphite" \| "sand"` | - | Material of the frame: `graphite`, `silver`, `sand`, or a key of `theme.colors` or any valid CSS color, `'graphite'` by default. A browser and a window have none by default, and their bar follows the color scheme |
+| `controls` | `DeviceControls` | - | Side of the three dots, `'start'` by default |
+| `crown` | `boolean \| DeviceCrown` | - | The crown, `true` by default. With an object it is a slider that turns with the pointer and the keys |
+| `cutout` | `DeviceCutout` | - | What the camera takes from the screen, `'island'` by default |
+| `open` | `boolean` | - | The lid is open, `true` by default. What is on a shut screen cannot be reached, and stays mounted |
+| `orientation` | `DeviceOrientation` | - | How the device is held, `'portrait'` by default. A change turns the device, and its screen is laid out again at the other size |
+| `ratio` | `StyleProp<number>` | - | Width / height of the screen, `1.6` by default |
+| `size` | `StyleProp<string \| number>` | - | Width of the whole frame, numbers are converted to rem. It is never wider than its container. By default `300` for a phone, `420` for a tablet, `640` for a laptop, `200` for a watch, `720` for a browser and `560` for a window. Of a phone or a tablet it is the width when upright |
+| `strapColor` | `MantineColor` | - | Key of `theme.colors` or any valid CSS color of the strap, dark by default |
+| `tilt` | `number \| boolean` | - | The frame leans towards the mouse or the pen, `false` by default. A number is the largest angle in degrees, up to `20`; `true` is `10`. It never moves with reduced motion |
+| `title` | `React.ReactNode` | - | Title in the bar. It is a drawing, hidden from assistive technology |
+| `transitionDuration` | `number` | - | Duration in ms of the turn of a phone or a tablet, `600` by default, and of the lid of a laptop, `1000` by default |
+| `type` | `DeviceType` | - | Which frame it is, `'phone'` by default. It takes the props of every frame, and each frame ignores those it has no use for |
+| `url` | `string` | - | Text of the address field. It is a drawing, hidden from assistive technology |
+| `withShadow` | `boolean` | - | Shadow under the frame, `true` by default |
+| `withStrap` | `boolean` | - | The strap, `true` by default |
+
+### DevicePhone props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | - | What is on the screen. A `Device.Screen` lays it out at a fixed width and scales it to the glass, anything else fills the glass as it is |
+| `color` | `"silver" \| DefaultMantineColor \| "graphite" \| "sand"` | - | Material of the frame: `graphite`, `silver`, `sand`, or a key of `theme.colors` or any valid CSS color, `'graphite'` by default. A browser and a window have none by default, and their bar follows the color scheme |
+| `cutout` | `DeviceCutout` | - | What the camera takes from the screen, `'island'` by default |
+| `orientation` | `DeviceOrientation` | - | How the device is held, `'portrait'` by default. A change turns the device, and its screen is laid out again at the other size |
+| `size` | `StyleProp<string \| number>` | - | Width of the whole frame, numbers are converted to rem. It is never wider than its container. By default `300` for a phone, `420` for a tablet, `640` for a laptop, `200` for a watch, `720` for a browser and `560` for a window. Of a phone or a tablet it is the width when upright |
+| `tilt` | `number \| boolean` | - | The frame leans towards the mouse or the pen, `false` by default. A number is the largest angle in degrees, up to `20`; `true` is `10`. It never moves with reduced motion |
+| `transitionDuration` | `number` | - | Duration of the turn in ms, `600` by default |
+| `withShadow` | `boolean` | - | Shadow under the frame, `true` by default |
+
+### DeviceTablet props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | - | What is on the screen. A `Device.Screen` lays it out at a fixed width and scales it to the glass, anything else fills the glass as it is |
+| `color` | `"silver" \| DefaultMantineColor \| "graphite" \| "sand"` | - | Material of the frame: `graphite`, `silver`, `sand`, or a key of `theme.colors` or any valid CSS color, `'graphite'` by default. A browser and a window have none by default, and their bar follows the color scheme |
+| `orientation` | `DeviceOrientation` | - | How the device is held, `'portrait'` by default. A change turns the device, and its screen is laid out again at the other size |
+| `size` | `StyleProp<string \| number>` | - | Width of the whole frame, numbers are converted to rem. It is never wider than its container. By default `300` for a phone, `420` for a tablet, `640` for a laptop, `200` for a watch, `720` for a browser and `560` for a window. Of a phone or a tablet it is the width when upright |
+| `tilt` | `number \| boolean` | - | The frame leans towards the mouse or the pen, `false` by default. A number is the largest angle in degrees, up to `20`; `true` is `10`. It never moves with reduced motion |
+| `transitionDuration` | `number` | - | Duration of the turn in ms, `600` by default |
+| `withShadow` | `boolean` | - | Shadow under the frame, `true` by default |
+
+### DeviceLaptop props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | - | What is on the screen. A `Device.Screen` lays it out at a fixed width and scales it to the glass, anything else fills the glass as it is |
+| `color` | `"silver" \| DefaultMantineColor \| "graphite" \| "sand"` | - | Material of the frame: `graphite`, `silver`, `sand`, or a key of `theme.colors` or any valid CSS color, `'graphite'` by default. A browser and a window have none by default, and their bar follows the color scheme |
+| `cutout` | `"none" \| "notch"` | - | What the camera takes from the screen, `'none'` by default |
+| `open` | `boolean` | - | The lid is open, `true` by default. What is on a shut screen cannot be reached, and stays mounted |
+| `size` | `StyleProp<string \| number>` | - | Width of the whole frame, numbers are converted to rem. It is never wider than its container. By default `300` for a phone, `420` for a tablet, `640` for a laptop, `200` for a watch, `720` for a browser and `560` for a window. Of a phone or a tablet it is the width when upright |
+| `tilt` | `number \| boolean` | - | The frame leans towards the mouse or the pen, `false` by default. A number is the largest angle in degrees, up to `20`; `true` is `10`. It never moves with reduced motion |
+| `transitionDuration` | `number` | - | Duration of the lid in ms, `1000` by default. It shuts in four fifths of it |
+| `withShadow` | `boolean` | - | Shadow under the frame, `true` by default |
+
+### DeviceWatch props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | - | What is on the screen. A `Device.Screen` lays it out at a fixed width and scales it to the glass, anything else fills the glass as it is |
+| `color` | `"silver" \| DefaultMantineColor \| "graphite" \| "sand"` | - | Material of the frame: `graphite`, `silver`, `sand`, or a key of `theme.colors` or any valid CSS color, `'graphite'` by default. A browser and a window have none by default, and their bar follows the color scheme |
+| `crown` | `boolean \| DeviceCrown` | - | The crown, `true` by default. With an object it is a slider that turns with the pointer and the keys |
+| `size` | `StyleProp<string \| number>` | - | Width of the whole frame, numbers are converted to rem. It is never wider than its container. By default `300` for a phone, `420` for a tablet, `640` for a laptop, `200` for a watch, `720` for a browser and `560` for a window. Of a phone or a tablet it is the width when upright |
+| `strapColor` | `MantineColor` | - | Key of `theme.colors` or any valid CSS color of the strap, dark by default |
+| `tilt` | `number \| boolean` | - | The frame leans towards the mouse or the pen, `false` by default. A number is the largest angle in degrees, up to `20`; `true` is `10`. It never moves with reduced motion |
+| `withShadow` | `boolean` | - | Shadow under the frame, `true` by default |
+| `withStrap` | `boolean` | - | The strap, `true` by default |
+
+### DeviceBrowser props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | - | What is on the screen. A `Device.Screen` lays it out at a fixed width and scales it to the glass, anything else fills the glass as it is |
+| `color` | `"silver" \| DefaultMantineColor \| "graphite" \| "sand"` | - | Material of the frame: `graphite`, `silver`, `sand`, or a key of `theme.colors` or any valid CSS color, `'graphite'` by default. A browser and a window have none by default, and their bar follows the color scheme |
+| `controls` | `DeviceControls` | - | Side of the three dots, `'start'` by default |
+| `ratio` | `StyleProp<number>` | - | Width / height of the screen, `1.6` by default |
+| `size` | `StyleProp<string \| number>` | - | Width of the whole frame, numbers are converted to rem. It is never wider than its container. By default `300` for a phone, `420` for a tablet, `640` for a laptop, `200` for a watch, `720` for a browser and `560` for a window. Of a phone or a tablet it is the width when upright |
+| `tilt` | `number \| boolean` | - | The frame leans towards the mouse or the pen, `false` by default. A number is the largest angle in degrees, up to `20`; `true` is `10`. It never moves with reduced motion |
+| `url` | `string` | - | Text of the address field. It is a drawing, hidden from assistive technology |
+| `withShadow` | `boolean` | - | Shadow under the frame, `true` by default |
+
+### DeviceWindow props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | - | What is on the screen. A `Device.Screen` lays it out at a fixed width and scales it to the glass, anything else fills the glass as it is |
+| `color` | `"silver" \| DefaultMantineColor \| "graphite" \| "sand"` | - | Material of the frame: `graphite`, `silver`, `sand`, or a key of `theme.colors` or any valid CSS color, `'graphite'` by default. A browser and a window have none by default, and their bar follows the color scheme |
+| `controls` | `DeviceControls` | - | Side of the three dots, `'start'` by default |
+| `ratio` | `StyleProp<number>` | - | Width / height of the screen, `1.6` by default |
+| `size` | `StyleProp<string \| number>` | - | Width of the whole frame, numbers are converted to rem. It is never wider than its container. By default `300` for a phone, `420` for a tablet, `640` for a laptop, `200` for a watch, `720` for a browser and `560` for a window. Of a phone or a tablet it is the width when upright |
+| `tilt` | `number \| boolean` | - | The frame leans towards the mouse or the pen, `false` by default. A number is the largest angle in degrees, up to `20`; `true` is `10`. It never moves with reduced motion |
+| `title` | `React.ReactNode` | - | Title in the bar. It is a drawing, hidden from assistive technology |
+| `withShadow` | `boolean` | - | Shadow under the frame, `true` by default |
+
+### DeviceScreen props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | - | What is laid out at that width, then scaled to the glass |
+| `scrollable` | `boolean` | `false` | The screen scrolls when its content is taller, `false` by default |
+| `viewportProps` | `DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>` | - | Props of the element that scrolls, as `onScroll` or `aria-label` |
+| `viewportRef` | `Ref<HTMLDivElement>` | - | Ref of the element that scrolls |
+| `width` | `StyleProp<number>` | - | Width of the layout in px, with the device upright. By default the one of the frame: `390` for a phone, `820` for a tablet, `1280` for a laptop and a browser, `198` for a watch, `800` for a window |
+| `withSafeArea` | `boolean` | `true` | Space for what the camera takes from the screen, `true` by default |
+
+## Styles API reference
+
+### Device Styles API reference
+
+**Device selectors**
+
+| Selector | Static selector | Description |
+| --- | --- | --- |
+| root | `.mantine-Device-root` | Root element, the box of the frame. Every frame has it |
+| stage | `.mantine-Device-stage` | Holds the `perspective`. An `opacity`, a `filter` or a `mask` belongs on the root or above it: below here they flatten the 3D |
+| rig | `.mantine-Device-rig` | The point the frame turns about when it tilts. It has no size |
+| glass | `.mantine-Device-glass` | The display: it clips what is on it with the corners of the frame |
+| screen | `.mantine-Device-screen` | What the children land in, a container named `device` |
+| body | `.mantine-Device-body` | Case of a phone, a tablet or a watch |
+| edge | `.mantine-Device-edge` | Three layers behind the case, its side while it tilts |
+| button | `.mantine-Device-button` | Buttons of a phone, a tablet or a watch |
+| cutout | `.mantine-Device-cutout` | What the camera takes from the screen: island, notch or hole |
+| lens | `.mantine-Device-lens` | The camera |
+| strap | `.mantine-Device-strap` | The two halves of the strap of a watch |
+| crown | `.mantine-Device-crown` | The crown of a watch |
+| lid | `.mantine-Device-lid` | Lid of a laptop, which turns about the hinge |
+| front | `.mantine-Device-front` | Inside of the lid, around the display |
+| back | `.mantine-Device-back` | Outside of the lid |
+| deck | `.mantine-Device-deck` | Base of a laptop |
+| keyboard | `.mantine-Device-keyboard` | Keyboard of a laptop |
+| trackpad | `.mantine-Device-trackpad` | Trackpad of a laptop |
+| plane | `.mantine-Device-plane` | The sides of the lid and of the base |
+| shadow | `.mantine-Device-shadow` | Shadow of a laptop, on the floor |
+| pane | `.mantine-Device-pane` | Browser or window |
+| bar | `.mantine-Device-bar` | Bar of a browser or a window |
+| controls | `.mantine-Device-controls` | The three dots of the bar |
+| address | `.mantine-Device-address` | Address of a browser |
+| title | `.mantine-Device-title` | Title of a window |
+
+**Device CSS variables**
+
+| Selector | Variable | Description |
+| --- | --- | --- |
+| root | `--device-size` | Width of the frame. Of a phone or a tablet, when upright |
+| root | `--device-ratio` | Width / height of the screen of a browser or a window |
+| root | `--device-color` | The color the tones of the frame are made from |
+| root | `--device-strap-color` | Color of the strap |
+| root | `--device-transition-duration` | Duration of the turn and of the lid |
+
+**Device data attributes**
+
+| Selector | Attribute | Condition | Value |
+| --- | --- | --- | --- |
+| root | `data-type` | - | Which frame it is |
+| root | `data-orientation` | - | `portrait` or `landscape`, on a phone and a tablet |
+| root | `data-finish` | - | `graphite`, `silver` or `sand`, when `color` is one of them |
+| root | `data-tinted` | `color` is any other color | - |
+| root, cutout | `data-cutout` | - | Value of `cutout` |
+| root | `data-closed` | The laptop is shut | - |
+| root | `data-with-shadow` | `withShadow` prop is set | - |
+| root | `data-without-strap` | `withStrap` prop of a watch is `false` | - |
+| root | `data-tilting` | The frame leans, or is going back | - |
+| root | `data-turning` | A phone or a tablet is turning on its side, or back | - |
+| button, strap, plane, controls | `data-side` | - | The side it is on |
+
+### DeviceScreen Styles API reference
+
+**DeviceScreen selectors**
+
+| Selector | Static selector | Description |
+| --- | --- | --- |
+| root | `.mantine-DeviceScreen-root` | Root element, as wide as `width` and scaled to the glass |
+| viewport | `.mantine-DeviceScreen-viewport` | What the children land in, and what scrolls. A container named `device`, as large as what the camera leaves free |
+
+**DeviceScreen CSS variables**
+
+| Selector | Variable | Description |
+| --- | --- | --- |
+| root | `--device-screen-width` | Width of the layout in px, a number with no unit |
+| root | `--device-screen-background` | Background of the screen |
+| root | `--device-safe-top` | What the camera takes at the top, upright |
+| root | `--device-safe-left` | What the camera takes on the left, on its side |
+| root | `--device-safe-right` | What the camera takes on the right, on its side |
+
+**DeviceScreen data attributes**
+
+| Selector | Attribute | Condition | Value |
+| --- | --- | --- | --- |
+| viewport | `data-with-safe-area` | `withSafeArea` prop is set | - |
+| viewport | `data-scrollable` | `scrollable` prop is set | - |
