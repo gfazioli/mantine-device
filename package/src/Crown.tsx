@@ -31,7 +31,7 @@ export interface DeviceCrown {
 
 /** The nearest step, without the tail of a sum of decimals. */
 function snap(value: number, min: number, max: number, step: number) {
-  const decimals = Math.max(...[step, min].map((n) => `${n}`.split('.')[1]?.length ?? 0));
+  const decimals = Math.max(...[step, min, max].map((n) => `${n}`.split('.')[1]?.length ?? 0));
   const stepped = min + Math.round((value - min) / step) * step;
   return Number(clamp(stepped, min, max).toFixed(decimals));
 }
@@ -94,6 +94,14 @@ function CrownSlider({
     }
   };
 
+  // Or WebKit would select the text the pointer goes over. It takes the focus away too.
+  const handleMouseDown = (event: React.MouseEvent<HTMLElement>) => {
+    if (event.button === 0) {
+      event.preventDefault();
+      event.currentTarget.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+    }
+  };
+
   const handlePointerMove = (event: React.PointerEvent) => {
     if (drag.current) {
       const steps = Math.round((drag.current.y - event.clientY) / STEP_DISTANCE);
@@ -123,6 +131,7 @@ function CrownSlider({
       aria-valuenow={value}
       aria-valuetext={valueText?.(value)}
       onKeyDown={handleKeyDown}
+      onMouseDown={handleMouseDown}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={release}

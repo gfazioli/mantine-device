@@ -29,10 +29,15 @@
 /* A frame may stand on the screen of another: what depends on the root is a variable that every root
    sets again, or a selector made of children only. */
 .root {
+  --device-color: initial;
+  --device-strap-color: initial;
+  --device-transition-duration: initial;
   --device-screen-width: initial;
+  --device-screen-background: initial;
   --_duration: var(--device-transition-duration, 600ms);
   --_turn-ease: cubic-bezier(0.3, 0, 0.1, 1);
   --_cut: 0;
+  --_turns: 0;
   --_lid: 11deg;
   --_asleep: 0;
   --_shade: 0;
@@ -58,6 +63,9 @@
   position: relative;
   width: var(--device-size);
   max-width: 100%;
+
+  /* A container has no minimum width of its own: a flex row would squeeze it to nothing. */
+  flex-shrink: 0;
   container-type: inline-size;
 
   @mixin dark {
@@ -77,6 +85,7 @@
   /* --_w, --_h: the box. --_gw, --_gh: the glass. --_bw, --_bh: the slab. --_r: its corner.
      --_rim: its metal. --_gr: the corners of the glass. --_far: the distance of the eye. */
   &[data-type='phone'] {
+    --_turns: 1;
     --_w: 420;
     --_h: 874;
     --_gw: 390;
@@ -90,6 +99,7 @@
   }
 
   &[data-type='tablet'] {
+    --_turns: 1;
     --_w: 880;
     --_h: 1240;
     --_gw: 820;
@@ -299,13 +309,14 @@
   forced-color-adjust: auto;
 
   /* Under a scaled layout the glass stays black: its last pixel is rarely whole. */
-  &:not(:has(> .viewport)) {
+  &:not(:has(> .layout)) {
     background: var(--mantine-color-body, Canvas);
   }
 }
 
-/* Device.Screen: a layout of a fixed width, scaled to the glass. */
-.viewport {
+/* Device.Screen: a layout of a fixed width, scaled to the glass. What scrolls is one level below, so
+   that a `position: fixed` stays where it is. */
+.layout {
   --_vw: var(--device-screen-width, var(--_gw));
   --_px: calc(var(--device-screen-width, var(--_gw)) / var(--_gw) * 1px);
   --_scale: tan(atan2(100cqw, calc(var(--_vw) * 1px)));
@@ -330,6 +341,12 @@
   background: linear-gradient(var(--_bg), var(--_bg));
   transform: scale(var(--_scale));
   transform-origin: 0 0;
+}
+
+.viewport {
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
 
   &[data-with-safe-area] {
     padding: var(--device-safe-top) var(--device-safe-right) 0 var(--device-safe-left);
@@ -346,13 +363,15 @@
 }
 
 /* On its side the layout is as wide as the device is tall, at the same scale. The query changes with
-   the screen, half-way through the turn, and not with the prop. */
+   the screen, half-way through the turn, and not with the prop. --_turns is 0 for what does not turn. */
 @container device (orientation: landscape) {
-  .body > .glass > .screen > .viewport {
-    --_vw: calc(var(--device-screen-width, var(--_gw)) * var(--_gh) / var(--_gw));
-    --device-safe-top: 0px;
-    --device-safe-left: calc(var(--_cut) * var(--_px));
-    --device-safe-right: calc(var(--_cut) * var(--_px));
+  .layout {
+    --_vw: calc(
+      var(--device-screen-width, var(--_gw)) * (1 + var(--_turns) * (var(--_gh) / var(--_gw) - 1))
+    );
+    --device-safe-top: calc(var(--_cut) * var(--_px) * (1 - var(--_turns)));
+    --device-safe-left: calc(var(--_cut) * var(--_px) * var(--_turns));
+    --device-safe-right: calc(var(--_cut) * var(--_px) * var(--_turns));
   }
 }
 
@@ -531,31 +550,34 @@
   border-radius: 50%;
 }
 
-/* --_at: where it begins, --_long: how long it is. */
+/* --_at: where it begins, --_long: how long it is. The part that sticks out is a shadow, which takes
+   no room: a box would give a scroll bar to a card as wide as the frame. */
 .button {
   position: absolute;
   top: calc(var(--_at) * var(--device-unit));
   width: calc(6 * var(--device-unit));
   height: calc(var(--_long) * var(--device-unit));
-  background: linear-gradient(90deg, var(--_mid), var(--_lo));
   border-radius: calc(2.5 * var(--device-unit));
+  box-shadow: calc(var(--_x, 0) * 3 * var(--device-unit))
+    calc(var(--_y, 0) * 3 * var(--device-unit)) color-mix(in oklab, var(--_mid) 25%, var(--_lo));
   transform: translateZ(calc(-15 * var(--device-unit)));
 
   &[data-side='right'] {
-    right: calc(-3 * var(--device-unit));
+    --_x: 1;
+    right: 0;
   }
 
   &[data-side='left'] {
-    left: calc(-3 * var(--device-unit));
-    background: linear-gradient(270deg, var(--_mid), var(--_lo));
+    --_x: -1;
+    left: 0;
   }
 
   &[data-side='top'] {
-    top: calc(-3 * var(--device-unit));
+    --_y: -1;
+    top: 0;
     right: calc(var(--_at) * var(--device-unit));
     width: calc(var(--_long) * var(--device-unit));
     height: calc(6 * var(--device-unit));
-    background: linear-gradient(180deg, var(--_lo), var(--_mid));
   }
 }
 
@@ -1128,7 +1150,7 @@
 
 @media (forced-colors: active) {
   /* No gradient is painted here, and black would show from under black text. */
-  .viewport {
+  .layout {
     background: Canvas;
   }
 

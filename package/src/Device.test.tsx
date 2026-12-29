@@ -141,6 +141,7 @@ describe('Device', () => {
     it('has a ratio only on a browser and a window', () => {
       expect(render(<Device.Browser ratio={2} />).css()).toContain('--device-ratio:2');
       expect(render(<Device type="phone" ratio={2} />).css()).not.toContain('--device-ratio');
+      expect(render(<Device.Window ratio={{ md: 2 }} />).css()).toContain('--device-ratio:1.6');
     });
 
     it('tells a finish from any other color', () => {
@@ -155,6 +156,13 @@ describe('Device', () => {
 
       const own = render(<Device.Phone color="#e8590c" />).root();
       expect(own.style.getPropertyValue('--device-color')).toBe('#e8590c');
+    });
+
+    it('takes an empty color for none', () => {
+      const { root, update } = render(<Device.Window color="" />);
+      expect(root()).not.toHaveAttribute('data-tinted');
+      update(<Device.Phone color="" />);
+      expect(root()).toHaveAttribute('data-finish', 'graphite');
     });
 
     it('gives a browser and a window no finish by default', () => {
@@ -253,7 +261,9 @@ describe('Device', () => {
   });
 
   describe('watch', () => {
-    const crown = (props: Partial<{ value: number; step: number; min: number }> = {}) => {
+    const crown = (
+      props: Partial<{ value: number; step: number; min: number; max: number }> = {}
+    ) => {
       const onChange = jest.fn();
       const view = render(
         <Device.Watch
@@ -320,6 +330,22 @@ describe('Device', () => {
       fireEvent.keyDown(slider, { key: 'ArrowUp' });
       fireEvent.keyDown(slider, { key: 'End' });
       expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('never goes over a maximum between two steps', () => {
+      const { slider, onChange } = crown({ value: 2, min: 0, max: 2.5, step: 1 });
+      fireEvent.keyDown(slider, { key: 'ArrowUp' });
+      expect(onChange).toHaveBeenLastCalledWith(2.5);
+      fireEvent.keyDown(slider, { key: 'End' });
+      expect(onChange).toHaveBeenLastCalledWith(2.5);
+    });
+
+    it('takes the focus from a press, and the page selects no text', () => {
+      const { slider } = crown();
+      expect(fireEvent.mouseDown(slider, { button: 2 })).toBe(true);
+      expect(slider).not.toHaveFocus();
+      expect(fireEvent.mouseDown(slider, { button: 0 })).toBe(false);
+      expect(slider).toHaveFocus();
     });
 
     it('has no tail of decimals', () => {
@@ -486,7 +512,8 @@ describe('Device', () => {
   });
 
   describe('Device.Screen', () => {
-    const viewport = () => document.querySelector<HTMLElement>('.mantine-DeviceScreen-root')!;
+    const layout = () => document.querySelector<HTMLElement>('.mantine-DeviceScreen-root')!;
+    const viewport = () => document.querySelector<HTMLElement>('.mantine-DeviceScreen-viewport')!;
 
     it('throws outside a frame', () => {
       const error = jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -531,13 +558,35 @@ describe('Device', () => {
       expect(viewport()).not.toHaveAttribute('data-with-safe-area');
     });
 
+    it('hands out what scrolls', () => {
+      const root = createRef<HTMLDivElement>();
+      const scroller = createRef<HTMLDivElement>();
+      const onScroll = jest.fn();
+      render(
+        <Device.Phone>
+          <Device.Screen
+            ref={root}
+            scrollable
+            viewportRef={scroller}
+            viewportProps={{ onScroll, 'aria-label': 'Messages', className: 'mine' }}
+          />
+        </Device.Phone>
+      );
+      expect(root.current).toBe(layout());
+      expect(scroller.current).toBe(viewport());
+      expect(viewport()).toHaveClass('mine', 'mantine-DeviceScreen-viewport');
+      expect(viewport()).toHaveAttribute('aria-label', 'Messages');
+      fireEvent.scroll(viewport());
+      expect(onScroll).toHaveBeenCalledTimes(1);
+    });
+
     it('takes a background of the theme', () => {
       render(
         <Device.Phone>
           <Device.Screen bg="blue.6" />
         </Device.Phone>
       );
-      expect(viewport().style.getPropertyValue('--device-screen-background')).toBe(
+      expect(layout().style.getPropertyValue('--device-screen-background')).toBe(
         'var(--mantine-color-blue-6)'
       );
     });

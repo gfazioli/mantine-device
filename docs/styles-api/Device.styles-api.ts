@@ -79,6 +79,7 @@ export const DeviceStylesApi: StylesApiData<DeviceFactory> = {
 export const DeviceScreenStylesApi: StylesApiData<any> = {
   selectors: {
     root: 'Root element, as wide as `width` and scaled to the glass. A container named `device`',
+    viewport: 'What the children land in, and what scrolls',
   },
 
   vars: {
@@ -94,9 +95,9 @@ export const DeviceScreenStylesApi: StylesApiData<any> = {
   modifiers: [
     {
       modifier: 'data-with-safe-area',
-      selector: 'root',
+      selector: 'viewport',
       condition: '`withSafeArea` prop is set',
     },
-    { modifier: 'data-scrollable', selector: 'root', condition: '`scrollable` prop is set' },
+    { modifier: 'data-scrollable', selector: 'viewport', condition: '`scrollable` prop is set' },
   ],
 };

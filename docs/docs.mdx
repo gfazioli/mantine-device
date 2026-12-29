@@ -37,7 +37,7 @@ Change the props to see what each of them does:
 
 <Demo data={demos.configurator} />
 
-`size` is the width of the whole frame, and everything in the drawing follows it. A frame is never wider than its container.
+`size` is the width of the whole frame, and everything in the drawing follows it. A frame is never wider than its container. In a flex row it keeps its width and the rest makes room: `flex="0 1 auto"` lets it shrink too.
 
 {/* Once the component's Mantine Extensions Tutorial is public on YouTube, it goes here, after
 Usage: import { Tutorial } from './components/Tutorial/Tutorial', then a "## Video tutorial"
@@ -66,13 +66,13 @@ Children go straight on the glass, at the size it has on the page: right for a v
 
 <Demo data={demos.screen} />
 
-`width` is the width of the layout in px, and by default it is the one of the device: 390 for a phone, 820 for a tablet, 1280 for a laptop and a browser, 198 for a watch and 800 for a window. With `scrollable` a taller content scrolls inside the screen.
+`width` is the width of the layout in px, and by default it is the one of the device: 390 for a phone, 820 for a tablet, 1280 for a laptop and a browser, 198 for a watch and 800 for a window. With `scrollable` a taller content scrolls inside the screen, and `viewportRef` and `viewportProps` reach the element that scrolls.
 
 Four things to know about a scaled screen:
 
 - Media queries still see the page and not the screen, so `visibleFrom` or `cols={{ sm: 2 }}` do not follow it. Use container queries, `SimpleGrid type="container"`, or an `iframe`.
 - Dropdowns and modals open in a portal, outside the frame and at full size. Pass `withinPortal={false}` to keep them in.
-- `position: fixed` is fixed to the screen.
+- `position: fixed` is fixed to the screen, and stays there while the content scrolls.
 - A control gets smaller with the frame. Under 160px or so a screen is a picture: do not ask anyone to press what is on it.
 
 ## Orientation
