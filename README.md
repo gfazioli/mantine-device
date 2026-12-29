@@ -47,6 +47,12 @@ It requires **Mantine 9.x** and **React 19**.
 - 🐢 **Reduced motion**: no tilt, and the lid and the turn go straight to their end
 - 🧩 **Styles API** and **TypeScript** support, like every Mantine component
 
+## Video tutorial
+
+[![Show your app in a device frame | Mantine Extensions Tutorial 34](https://i.ytimg.com/vi/DgZYFEXJBHY/maxresdefault.jpg)](https://www.youtube.com/watch?v=DgZYFEXJBHY)
+
+**Show your app in a device frame** (2:30): install Device, put a small thermostat app on a laptop and press its buttons, give the same app a phone, a tablet and a watch with a layout for each, open and close the lid, pick a color, make the frame lean towards the pointer, turn the phone on its side, then make the crown of the watch a control you can drag. More in the [Mantine Extensions Tutorials](https://www.youtube.com/playlist?list=PLdYqZHmBU1Bk) playlist.
+
 ## Installation
 
 ```sh
