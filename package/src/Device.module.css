@@ -33,7 +33,6 @@
   --_duration: var(--device-transition-duration, 600ms);
   --_turn-ease: cubic-bezier(0.3, 0, 0.1, 1);
   --_cut: 0;
-  --_edge: none;
   --_lid: 11deg;
   --_asleep: 0;
   --_shade: 0;
@@ -72,7 +71,6 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--mantine-primary-color-filled);
     outline-offset: 4px;
   }
 
@@ -130,24 +128,34 @@
     --_h: 280;
   }
 
+  /* --_bar: the height of the bar, then its padding, its text and its dots. */
+  &[data-type='browser'],
+  &[data-type='window'] {
+    --_gw: var(--_w);
+    --_gh: calc(var(--_w) / var(--device-ratio, 1.6));
+    --_h: calc(var(--_gh) + var(--_bar));
+  }
+
   &[data-type='browser'] {
     --_w: 1280;
-    --_gw: 1280;
-    --_gh: calc(1280 / var(--device-ratio, 1.6));
-    --_h: calc(var(--_gh) + var(--_bar));
-    --_bar: 72;
     --_r: 24;
     --_far: 5200;
+    --_bar: 72;
+    --_bar-pad: 24;
+    --_bar-text: 19;
+    --_bar-dots: 17;
+    --_bar-gap: 11;
   }
 
   &[data-type='window'] {
     --_w: 800;
-    --_gw: 800;
-    --_gh: calc(800 / var(--device-ratio, 1.6));
-    --_h: calc(var(--_gh) + var(--_bar));
-    --_bar: 52;
     --_r: 18;
     --_far: 3600;
+    --_bar: 52;
+    --_bar-pad: 18;
+    --_bar-text: 17;
+    --_bar-dots: 15;
+    --_bar-gap: 9;
   }
 
   &[data-orientation='landscape'] {
@@ -201,10 +209,6 @@
 
   &[data-cutout='hole'] {
     --_cut: 50;
-  }
-
-  &[data-tilting] {
-    --_edge: block;
   }
 
   &[data-closed] {
@@ -298,10 +302,6 @@
   &:not(:has(> .viewport)) {
     background: var(--mantine-color-body, Canvas);
   }
-
-  .root[data-closed] > .stage > .rig > .lid > .front > .glass > & {
-    pointer-events: none;
-  }
 }
 
 /* Device.Screen: a layout of a fixed width, scaled to the glass. */
@@ -341,7 +341,6 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--mantine-primary-color-filled);
     outline-offset: -2px;
   }
 }
@@ -359,7 +358,6 @@
 
 /* ---- phone, tablet and watch: one slab ---- */
 .body {
-  --device-turn: 0;
   position: absolute;
   top: calc(var(--_bh) / -2 * var(--device-unit));
   left: calc(var(--_bw) / -2 * var(--device-unit));
@@ -425,11 +423,15 @@
 
 /* The side of the slab, seen only while it tilts. */
 .edge {
-  display: var(--_edge);
+  display: none;
   position: absolute;
   inset: 0;
   background: var(--_lo);
   border-radius: inherit;
+
+  .root[data-tilting] > .stage > .rig > .body > & {
+    display: block;
+  }
 
   &:nth-of-type(1) {
     background: var(--_mid);
@@ -450,7 +452,6 @@
   z-index: 2;
   left: 50%;
   background: #000;
-  pointer-events: none;
 
   &[data-cutout='island'] {
     top: calc(12 * var(--device-unit));
@@ -528,7 +529,6 @@
   position: absolute;
   background: radial-gradient(circle at 38% 34%, #4a5578, #171a26 55%, #0b0c12);
   border-radius: 50%;
-  pointer-events: none;
 }
 
 /* --_at: where it begins, --_long: how long it is. */
@@ -660,7 +660,6 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--mantine-primary-color-filled);
       outline-offset: 2px;
     }
   }
@@ -765,7 +764,6 @@
       inset: 0;
       background: #000;
       opacity: var(--_asleep);
-      pointer-events: none;
       transition: opacity calc(var(--_duration) * 0.4) ease calc(var(--_duration) * 0.25);
     }
   }
@@ -1033,24 +1031,18 @@
   grid-template-columns: 1fr minmax(0, 46%) 1fr;
   align-items: center;
   height: calc(var(--_bar) * var(--device-unit));
-  padding-inline: calc(24 * var(--device-unit));
+  padding-inline: calc(var(--_bar-pad) * var(--device-unit));
   color: var(--_bar-ink);
   font-family: var(--mantine-font-family);
-  font-size: calc(19 * var(--device-unit));
+  font-size: calc(var(--_bar-text) * var(--device-unit));
   line-height: 1;
   box-shadow: inset 0 max(-1px, calc(-1 * var(--device-unit))) var(--_line);
-
-  .root[data-type='window'] > .stage > .rig > .pane > & {
-    padding-inline: calc(18 * var(--device-unit));
-    font-size: calc(17 * var(--device-unit));
-    font-weight: 600;
-  }
 }
 
 /* Three dots, never in the colors of a system. */
 .controls {
-  --_dot: calc(17 * var(--device-unit));
-  --_gap: calc(11 * var(--device-unit));
+  --_dot: calc(var(--_bar-dots) * var(--device-unit));
+  --_gap: calc(var(--_bar-gap) * var(--device-unit));
   grid-row: 1;
   grid-column: 1;
   width: calc(3 * var(--_dot) + 2 * var(--_gap));
@@ -1074,11 +1066,6 @@
     grid-column: 3;
     justify-self: end;
   }
-
-  .root[data-type='window'] > .stage > .rig > .pane > .bar > & {
-    --_dot: calc(15 * var(--device-unit));
-    --_gap: calc(9 * var(--device-unit));
-  }
 }
 
 .address,
@@ -1098,27 +1085,18 @@
 }
 
 .title {
+  font-weight: 600;
   line-height: 1.3;
 }
 
-/* ---- who needs less ---- */
-.root[data-static] > .stage,
-.root[data-static] > .stage > .rig > .body,
-.root[data-static] > .stage > .rig > .deck,
-.root[data-static] > .stage > .rig > .lid,
-.root[data-static] > .stage > .rig > .lid > .front,
-.root[data-static] > .stage > .rig > .lid > .front > .glass::after {
-  transition: none;
+/* ---- who needs less: every transition takes its time and its delay from --_duration ---- */
+.root[data-static] {
+  --_duration: 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .root > .stage,
-  .root > .stage > .rig > .body,
-  .root > .stage > .rig > .deck,
-  .root > .stage > .rig > .lid,
-  .root > .stage > .rig > .lid > .front,
-  .root > .stage > .rig > .lid > .front > .glass::after {
-    transition: none !important;
+  .root[data-type] {
+    --_duration: 0s;
   }
 }
 
@@ -1131,10 +1109,6 @@
 
   .root[data-closed] > .stage > .rig > .lid > .front {
     visibility: inherit;
-  }
-
-  .root[data-closed] > .stage > .rig > .lid > .front > .glass > .screen {
-    pointer-events: auto;
   }
 
   .root[data-closed] > .stage > .rig > .deck {

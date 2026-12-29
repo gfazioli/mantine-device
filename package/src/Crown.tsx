@@ -1,4 +1,5 @@
 import type { GetStylesApi } from '@mantine/core';
+import { clamp } from '@mantine/hooks';
 import React, { useRef } from 'react';
 import type { DeviceFactory } from './Device';
 
@@ -32,7 +33,7 @@ export interface DeviceCrown {
 function snap(value: number, min: number, max: number, step: number) {
   const decimals = Math.max(...[step, min].map((n) => `${n}`.split('.')[1]?.length ?? 0));
   const stepped = min + Math.round((value - min) / step) * step;
-  return Number(Math.min(max, Math.max(min, stepped)).toFixed(decimals));
+  return Number(clamp(stepped, min, max).toFixed(decimals));
 }
 
 interface CrownProps {
@@ -110,6 +111,7 @@ function CrownSlider({
   return (
     <span
       {...getStyles('crown', {
+        focusable: true,
         style: { '--device-crown-offset': `calc(${ridges} * var(--device-unit))` },
       })}
       role="slider"

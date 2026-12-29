@@ -38,6 +38,7 @@ export function useTurn(
     if (Math.abs(shift) > 0.5) {
       slide.current = stage.current!.animate?.(
         [{ transform: `translateX(${shift}px)` }, { transform: 'none' }],
+        // The curve of `--_turn-ease` in the style sheet: the two move together.
         { duration, easing: 'cubic-bezier(0.3, 0, 0.1, 1)' }
       );
     }
@@ -45,6 +46,4 @@ export function useTurn(
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => box.removeAttribute('data-turning'), duration + 50);
   }, [orientation, duration, root, stage]);
-
-  useIsomorphicEffect(() => () => window.clearTimeout(timer.current), []);
 }

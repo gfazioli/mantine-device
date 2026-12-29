@@ -5,8 +5,7 @@ import { useIsomorphicEffect } from '@mantine/hooks';
 export function useLid(
   root: React.RefObject<HTMLElement | null>,
   screen: React.RefObject<HTMLElement | null>,
-  closed: boolean,
-  type: string
+  closed: boolean
 ) {
   useIsomorphicEffect(() => {
     const box = root.current!;
@@ -20,5 +19,5 @@ export function useLid(
       box.focus({ preventScroll: true });
     }
     content.toggleAttribute('inert', closed);
-  }, [closed, type, root, screen]);
+  }, [closed, root, screen]);
 }
