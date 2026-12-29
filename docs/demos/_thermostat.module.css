@@ -1,0 +1,240 @@
+/* One markup for every screen: `device` is the container of the frame it is on. */
+.app {
+  --dial: color-mix(in oklab, var(--warm) var(--share), var(--cold));
+  --cold: #2f8cf0;
+  --warm: #ff9d00;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'head' auto 'rooms' auto 'dial' 1fr 'week' auto / 1fr;
+  gap: 20px;
+  height: 100%;
+  padding: 10px 22px 34px;
+}
+
+.app[data-hot] {
+  --cold: #ff9d00;
+  --warm: #f0432b;
+}
+
+.head {
+  grid-area: head;
+}
+
+.rooms {
+  display: flex;
+  grid-area: rooms;
+  gap: 8px;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room[aria-pressed='true'] {
+  background: var(--mantine-color-blue-8);
+  border-color: var(--mantine-color-blue-8);
+  color: var(--mantine-color-white);
+}
+
+.room span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.dial {
+  display: grid;
+  grid-area: dial;
+  gap: 14px;
+  place-content: center;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.face {
+  position: relative;
+  width: min(100cqw, 100cqh - 66px, 420px);
+  aspect-ratio: 1;
+}
+
+.face svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7px;
+}
+
+.track {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.arc {
+  stroke: var(--dial);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.value small {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.buttons {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.button {
+  width: 76px;
+  height: 48px;
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 24px;
+  font-size: 24px;
+  text-align: center;
+}
+
+.week {
+  display: flex;
+  grid-area: week;
+  gap: 8px;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.week i {
+  flex: 1;
+  background: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  border-radius: 6px;
+}
+
+.week i:last-child {
+  background: var(--dial);
+}
+
+@container device (min-width: 700px) and (max-aspect-ratio: 1 / 1) {
+  .app {
+    padding: 44px 48px;
+  }
+
+  .value {
+    font-size: 92px;
+  }
+
+  .week {
+    height: 170px;
+  }
+}
+
+@container device (min-width: 700px) and (min-aspect-ratio: 5 / 4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr 'week dial' auto / 280px 1fr;
+    gap: 24px 48px;
+    padding: 36px 44px;
+  }
+
+  .rooms {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .room {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  .value {
+    font-size: 84px;
+  }
+}
+
+@container device (max-height: 460px) and (min-aspect-ratio: 5 / 4) {
+  .app {
+    grid-template: 'head dial' auto 'rooms dial' 1fr / 1fr 1fr;
+    padding: 22px 16px;
+  }
+
+  .week {
+    display: none;
+  }
+
+  .room {
+    padding: 9px 14px;
+  }
+
+  .value {
+    font-size: 58px;
+  }
+}
+
+@container device (max-width: 260px) and (max-height: 320px) {
+  .app {
+    grid-template: 'dial' 1fr / 1fr;
+    padding: 16px;
+    background: #000;
+    color: #fff;
+  }
+
+  .head,
+  .rooms,
+  .week {
+    display: none;
+  }
+
+  .dial {
+    gap: 0;
+  }
+
+  .face {
+    width: 156px;
+  }
+
+  .value {
+    font-size: 38px;
+  }
+
+  .value small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .buttons {
+    gap: 34px;
+    margin-top: -26px;
+  }
+
+  .button {
+    width: 52px;
+    height: 40px;
+    background: #26272c;
+    border: 0;
+    font-size: 20px;
+  }
+}

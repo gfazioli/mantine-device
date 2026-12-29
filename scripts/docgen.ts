@@ -5,7 +5,16 @@ const getComponentPath = (componentPath: string) =>
   path.join(process.cwd(), 'package/src', componentPath);
 
 generateDeclarations({
-  componentsPaths: [getComponentPath('Led.tsx')],
+  componentsPaths: [
+    'Device',
+    'DevicePhone',
+    'DeviceTablet',
+    'DeviceLaptop',
+    'DeviceWatch',
+    'DeviceBrowser',
+    'DeviceWindow',
+    'DeviceScreen',
+  ].map((name) => getComponentPath(`${name}.tsx`)),
   tsConfigPath: path.join(process.cwd(), 'tsconfig.json'),
   outputPath: path.join(process.cwd(), 'docs'),
 });

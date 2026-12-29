@@ -1232,16 +1232,91 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@gfazioli/mantine-led@workspace:*, @gfazioli/mantine-led@workspace:package":
+"@gfazioli/mantine-device@workspace:*, @gfazioli/mantine-device@workspace:package":
   version: 0.0.0-use.local
-  resolution: "@gfazioli/mantine-led@workspace:package"
+  resolution: "@gfazioli/mantine-device@workspace:package"
+  peerDependencies:
+    "@mantine/core": ">=9.0.0"
+    "@mantine/hooks": ">=9.0.0"
+    react: ^19.x
+    react-dom: ^19.x
+  languageName: unknown
+  linkType: soft
+
+"@gfazioli/mantine-dynamic-island@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "@gfazioli/mantine-dynamic-island@npm:1.0.1"
   peerDependencies:
     "@mantine/core": ">=9.0.0"
     "@mantine/hooks": ">=9.0.0"
     react: ^18.x || ^19.x
     react-dom: ^18.x || ^19.x
-  languageName: unknown
-  linkType: soft
+  checksum: 10c0/c628c014ab57dbec1d7cade4a20696f1f9854c28637e49d7b268f95c2d17f168f2fad3b9731f4d6ec7e3aabd4a89fd5a0b651a30fc4c1f30fd72224efc8c90c9
+  languageName: node
+  linkType: hard
+
+"@gfazioli/mantine-led@npm:^4.0.26":
+  version: 4.0.26
+  resolution: "@gfazioli/mantine-led@npm:4.0.26"
+  peerDependencies:
+    "@mantine/core": ">=9.0.0"
+    "@mantine/hooks": ">=9.0.0"
+    react: ^18.x || ^19.x
+    react-dom: ^18.x || ^19.x
+  checksum: 10c0/bd99a7e90c9f609da9ab943838ee6223f309e1be6fda1c5fd697b7e975e937b06175e97c86d44dd1dafb117000668f2562b948e41434fb86c2690b4f0318b61e
+  languageName: node
+  linkType: hard
+
+"@gfazioli/mantine-parallax@npm:^4.1.2":
+  version: 4.1.2
+  resolution: "@gfazioli/mantine-parallax@npm:4.1.2"
+  peerDependencies:
+    "@mantine/core": ">=9.0.0"
+    "@mantine/hooks": ">=9.0.0"
+    react: ^18.x || ^19.x
+    react-dom: ^18.x || ^19.x
+  checksum: 10c0/2f43e512b88ff46a9e9c6f7fc8fc1f19e8fe2e9762c664e13377fcfc480c136dbb061b782ef04efdf2969ce67d4b9b551bb7907b6afa3f5836f03f7db218156e
+  languageName: node
+  linkType: hard
+
+"@gfazioli/mantine-reflection@npm:^3.0.23":
+  version: 3.0.23
+  resolution: "@gfazioli/mantine-reflection@npm:3.0.23"
+  peerDependencies:
+    "@mantine/core": ">=9.0.0"
+    "@mantine/hooks": ">=9.0.0"
+    react: ^18.x || ^19.x
+    react-dom: ^18.x || ^19.x
+  checksum: 10c0/c3fc5423a6a22bf69044360ab5b4ae35ef917842e7db39dec5610a41a7e52aea102c0fc77f0787cb3678d29775a7b36826c388b7d31b6995e179ed305f23fb2b
+  languageName: node
+  linkType: hard
+
+"@gfazioli/mantine-scene@npm:^2.3.0":
+  version: 2.3.0
+  resolution: "@gfazioli/mantine-scene@npm:2.3.0"
+  dependencies:
+    cobe: "npm:^2.2.1"
+  peerDependencies:
+    "@mantine/core": ">=9.0.0"
+    "@mantine/hooks": ">=9.0.0"
+    react: ^18.x || ^19.x
+    react-dom: ^18.x || ^19.x
+  checksum: 10c0/88e7a1778f7d499e05505c54eb96bf000726d8a2cf137f7cc25db8503991b72a0102a1b29e428eb63d0c67a73b78b6efa4307a5ac10948d601ed7be5b6db71a1
+  languageName: node
+  linkType: hard
+
+"@gfazioli/mantine-video@npm:^1.2.16":
+  version: 1.2.16
+  resolution: "@gfazioli/mantine-video@npm:1.2.16"
+  peerDependencies:
+    "@mantine/core": ">=9.0.0"
+    "@mantine/hooks": ">=9.0.0"
+    "@tabler/icons-react": ">=3.0.0"
+    react: ^18.x || ^19.x
+    react-dom: ^18.x || ^19.x
+  checksum: 10c0/206cc9198005b77b2e67dd0593cebd84e5f113cde92d8f7c6b0e9fc2e34a3c7660d78afa16ab5c9a39fa57a272c8a4b901eb4b18ee02450cb6a9bd078aed9063
+  languageName: node
+  linkType: hard
 
 "@img/colour@npm:^1.1.0":
   version: 1.1.0
@@ -4813,6 +4888,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"cobe@npm:^2.2.1":
+  version: 2.2.1
+  resolution: "cobe@npm:2.2.1"
+  checksum: 10c0/2a28d3d06797502da33f4afee84aa3205759b80b9dc6ffb6aebbb78f0df0e03e2d8e973d956b4594275438520141b52bc59cb8f9aefa8deae55b434d67617373
+  languageName: node
+  linkType: hard
+
 "collapse-white-space@npm:^2.0.0":
   version: 2.1.0
   resolution: "collapse-white-space@npm:2.1.0"
@@ -5983,7 +6065,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "extension-template-docs@workspace:docs"
   dependencies:
-    "@gfazioli/mantine-led": "workspace:*"
+    "@gfazioli/mantine-device": "workspace:*"
+    "@gfazioli/mantine-dynamic-island": "npm:^1.0.1"
+    "@gfazioli/mantine-led": "npm:^4.0.26"
+    "@gfazioli/mantine-parallax": "npm:^4.1.2"
+    "@gfazioli/mantine-reflection": "npm:^3.0.23"
+    "@gfazioli/mantine-scene": "npm:^2.3.0"
+    "@gfazioli/mantine-video": "npm:^1.2.16"
     "@mantine/code-highlight": "npm:9.9.2"
     "@mantine/core": "npm:9.9.2"
     "@mantine/hooks": "npm:9.9.2"

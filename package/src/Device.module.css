@@ -1,0 +1,1149 @@
+/* A unit is 1px of the frame at its default layout, and every length of the drawing is a number of
+   units. It is registered so that `cqw` is resolved once, on the stage: unregistered, it would be
+   resolved again inside the nearest container, the user's own included. */
+@property --device-unit {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 1px;
+}
+
+@property --device-tilt-x {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --device-tilt-y {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* 0 upright, 1 on its side: the rotation, the fade and the swap of the screen's two sides come from it. */
+@property --device-turn {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* A frame may stand on the screen of another: what depends on the root is a variable that every root
+   sets again, or a selector made of children only. */
+.root {
+  --device-screen-width: initial;
+  --_duration: var(--device-transition-duration, 600ms);
+  --_turn-ease: cubic-bezier(0.3, 0, 0.1, 1);
+  --_cut: 0;
+  --_edge: none;
+  --_lid: 11deg;
+  --_asleep: 0;
+  --_shade: 0;
+  --_strap: var(--device-strap-color, #2e2f34);
+
+  /* Any color, as an anodised metal: three tones of it, none of them white or black. */
+  --_hi: oklab(
+    from var(--device-color) calc(clamp(0.36, l, 0.8) + 0.15) calc(a * 0.5) calc(b * 0.5)
+  );
+  --_mid: oklab(from var(--device-color) clamp(0.36, l, 0.8) calc(a * 0.8) calc(b * 0.8));
+  --_lo: oklab(
+    from var(--device-color) calc(clamp(0.36, l, 0.8) - 0.17) calc(a * 0.7) calc(b * 0.7)
+  );
+  --_bezel: #08080a;
+
+  --_bar-l: 0.955;
+  --_bar-bg: #f1f3f5;
+  --_bar-ink: #5c636b;
+  --_bar-field: #fff;
+  --_bar-dot: #c3c8ce;
+  --_line: rgba(0, 0, 0, 0.16);
+
+  position: relative;
+  width: var(--device-size);
+  max-width: 100%;
+  container-type: inline-size;
+
+  @mixin dark {
+    --_strap: var(--device-strap-color, #3c3e45);
+    --_bar-l: 0.32;
+    --_bar-bg: #333;
+    --_bar-ink: #b8b8b8;
+    --_bar-field: rgba(0, 0, 0, 0.28);
+    --_bar-dot: #5f5f5f;
+    --_line: rgba(255, 255, 255, 0.16);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 4px;
+  }
+
+  /* --_w, --_h: the box. --_gw, --_gh: the glass. --_bw, --_bh: the slab. --_r: its corner.
+     --_rim: its metal. --_gr: the corners of the glass. --_far: the distance of the eye. */
+  &[data-type='phone'] {
+    --_w: 420;
+    --_h: 874;
+    --_gw: 390;
+    --_gh: 844;
+    --_bw: 420;
+    --_bh: 874;
+    --_r: 68;
+    --_rim: 5;
+    --_gr: 53;
+    --_far: 2400;
+  }
+
+  &[data-type='tablet'] {
+    --_w: 880;
+    --_h: 1240;
+    --_gw: 820;
+    --_gh: 1180;
+    --_bw: 880;
+    --_bh: 1240;
+    --_r: 60;
+    --_rim: 6;
+    --_gr: 32;
+    --_far: 4200;
+  }
+
+  &[data-type='laptop'] {
+    --_w: 1600;
+    --_h: 1172;
+    --_gw: 1280;
+    --_gh: 800;
+    --_far: 5200;
+    --_duration: var(--device-transition-duration, 1000ms);
+  }
+
+  &[data-type='watch'] {
+    --_w: 270;
+    --_h: 500;
+    --_gw: 198;
+    --_gh: 242;
+    --_bw: 236;
+    --_bh: 280;
+    --_r: 74;
+    --_rim: 8;
+    --_gr: 55;
+    --_far: 1100;
+  }
+
+  &[data-type='watch'][data-without-strap] {
+    --_h: 280;
+  }
+
+  &[data-type='browser'] {
+    --_w: 1280;
+    --_gw: 1280;
+    --_gh: calc(1280 / var(--device-ratio, 1.6));
+    --_h: calc(var(--_gh) + var(--_bar));
+    --_bar: 72;
+    --_r: 24;
+    --_far: 5200;
+  }
+
+  &[data-type='window'] {
+    --_w: 800;
+    --_gw: 800;
+    --_gh: calc(800 / var(--device-ratio, 1.6));
+    --_h: calc(var(--_gh) + var(--_bar));
+    --_bar: 52;
+    --_r: 18;
+    --_far: 3600;
+  }
+
+  &[data-orientation='landscape'] {
+    width: calc(var(--device-size) * var(--_h) / var(--_w));
+  }
+
+  /* ---- finishes: the material of an object, the same in light and dark ---- */
+  &[data-tinted] {
+    --_bar-bg: oklab(from var(--device-color) var(--_bar-l) calc(a * 0.24) calc(b * 0.24));
+    --_bar-dot: oklab(from var(--device-color) clamp(0.45, l, 0.75) calc(a * 0.8) calc(b * 0.8));
+  }
+
+  &[data-finish='graphite'] {
+    --_hi: #75767d;
+    --_mid: #45464c;
+    --_lo: #232429;
+    --_bar-bg: #303136;
+    --_bar-ink: #b8b8bd;
+    --_bar-field: rgba(0, 0, 0, 0.3);
+    --_bar-dot: #66676e;
+  }
+
+  &[data-finish='silver'] {
+    --_hi: #f7f8fa;
+    --_mid: #cfd2d8;
+    --_lo: #989ca5;
+    --_bar-bg: #e2e4e8;
+    --_bar-ink: #565b63;
+    --_bar-field: rgba(255, 255, 255, 0.75);
+    --_bar-dot: #a9adb5;
+  }
+
+  &[data-finish='sand'] {
+    --_hi: #f6e6d0;
+    --_mid: #dcc09f;
+    --_lo: #a88a68;
+    --_bar-bg: #efe0cb;
+    --_bar-ink: #66543e;
+    --_bar-field: rgba(255, 255, 255, 0.55);
+    --_bar-dot: #c0a27e;
+  }
+
+  /* ---- states ---- */
+  &[data-cutout='island'] {
+    --_cut: 54;
+  }
+
+  &[data-cutout='notch'] {
+    --_cut: 40;
+  }
+
+  &[data-cutout='hole'] {
+    --_cut: 50;
+  }
+
+  &[data-tilting] {
+    --_edge: block;
+  }
+
+  &[data-closed] {
+    --_lid: -90deg;
+    --_asleep: 1;
+  }
+
+  &[data-with-shadow] {
+    --_shade: 0.3;
+
+    @mixin dark {
+      --_shade: 0.6;
+    }
+  }
+}
+
+/* `perspective` is here and never lower: an opacity, a filter or a mask on the root, or above it,
+   then fades one finished picture. Nothing between here and the planes may have one. */
+.stage {
+  --device-unit: calc(100cqw / var(--_w));
+  position: relative;
+  height: calc(var(--_h) * var(--device-unit));
+  perspective: calc(var(--_far) * var(--device-unit));
+
+  .root[data-orientation='landscape'] > & {
+    --device-unit: calc(100cqw / var(--_h));
+    height: calc(var(--_w) * var(--device-unit));
+  }
+
+  /* Only while it turns, never while the page is resized. */
+  .root[data-turning] > & {
+    transition:
+      height var(--_duration) var(--_turn-ease),
+      --device-unit var(--_duration) var(--_turn-ease);
+  }
+
+  .root[data-type='laptop'] > & {
+    perspective-origin: 50% calc(431 * var(--device-unit));
+  }
+}
+
+/* A point and not a box: once a box leans, half of it lies in front of the lid and takes the pointer.
+   Nothing drawn takes it either, only the screen and a crown that turns: planes that lie together win
+   over the screen by a rounding error, in Chromium and in WebKit. */
+.rig {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  forced-color-adjust: none;
+  print-color-adjust: exact;
+
+  .root[data-tilting] > .stage > & {
+    transform: rotateX(var(--device-tilt-x)) rotateY(var(--device-tilt-y));
+    will-change: transform;
+  }
+
+  /* The hinge is the origin. The eye looks down 11 degrees and the lid leans back 11, so an open
+     screen is parallel to the page and its text is sharp. */
+  .root[data-type='laptop'] > .stage > & {
+    top: calc(862 * var(--device-unit));
+    transform: rotateX(-11deg);
+  }
+
+  .root[data-type='laptop'][data-tilting] > .stage > & {
+    transform: rotateX(calc(min(var(--device-tilt-x), 8deg) - 11deg)) rotateY(var(--device-tilt-y));
+  }
+}
+
+/* ---- the screen ---- */
+.glass {
+  position: absolute;
+  overflow: hidden;
+  background: #000;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  container: device / size;
+  color: var(--mantine-color-text);
+  pointer-events: auto;
+  forced-color-adjust: auto;
+
+  /* Under a scaled layout the glass stays black: its last pixel is rarely whole. */
+  &:not(:has(> .viewport)) {
+    background: var(--mantine-color-body);
+  }
+
+  .root[data-closed] > .stage > .rig > .lid > .front > .glass > & {
+    pointer-events: none;
+  }
+}
+
+/* Device.Screen: a layout of a fixed width, scaled to the glass. */
+.viewport {
+  --_vw: var(--device-screen-width, var(--_gw));
+  --_px: calc(var(--device-screen-width, var(--_gw)) / var(--_gw) * 1px);
+  --_scale: tan(atan2(100cqw, calc(var(--_vw) * 1px)));
+  --_bg: var(--device-screen-background, var(--mantine-color-body));
+  --device-safe-top: calc(var(--_cut) * var(--_px));
+  --device-safe-left: 0px;
+  --device-safe-right: 0px;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: calc(var(--_vw) * 1px);
+  height: calc(100cqh / var(--_scale));
+  overflow: hidden;
+  container: device / size;
+
+  /* A gradient of one color: a plain one WebKit leaves out from under an opaque child, and the black
+     of the glass shows as a line round the safe area. */
+  background: linear-gradient(var(--_bg), var(--_bg));
+  transform: scale(var(--_scale));
+  transform-origin: 0 0;
+
+  &[data-with-safe-area] {
+    padding: var(--device-safe-top) var(--device-safe-right) 0 var(--device-safe-left);
+  }
+
+  &[data-scrollable] {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+/* On its side the layout is as wide as the device is tall, at the same scale. The query changes with
+   the screen, half-way through the turn, and not with the prop. */
+@container device (orientation: landscape) {
+  .body > .glass > .screen > .viewport {
+    --_vw: calc(var(--device-screen-width, var(--_gw)) * var(--_gh) / var(--_gw));
+    --device-safe-top: 0px;
+    --device-safe-left: calc(var(--_cut) * var(--_px));
+    --device-safe-right: calc(var(--_cut) * var(--_px));
+  }
+}
+
+/* ---- phone, tablet and watch: one slab ---- */
+.body {
+  --device-turn: 0;
+  position: absolute;
+  top: calc(var(--_bh) / -2 * var(--device-unit));
+  left: calc(var(--_bw) / -2 * var(--device-unit));
+  width: calc(var(--_bw) * var(--device-unit));
+  height: calc(var(--_bh) * var(--device-unit));
+  background: linear-gradient(
+    105deg,
+    var(--_hi),
+    var(--_mid) 14%,
+    var(--_lo) 50%,
+    var(--_mid) 86%,
+    var(--_hi)
+  );
+  border-radius: calc(var(--_r) * var(--device-unit));
+  box-shadow: inset 0 0 0 max(0.5px, var(--device-unit))
+    color-mix(in srgb, var(--_lo) 70%, transparent);
+  transform: rotate(calc(var(--device-turn) * -90deg));
+  transform-style: preserve-3d;
+  transition: --device-turn var(--_duration) var(--_turn-ease);
+
+  /* The black border between the metal and the glass. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--_rim) * var(--device-unit));
+    background: var(--_bezel);
+    border-radius: calc((var(--_r) - var(--_rim)) * var(--device-unit));
+    box-shadow: 0 0 0 max(0.5px, var(--device-unit)) var(--_lo);
+  }
+
+  .root[data-orientation='landscape'] > .stage > .rig > & {
+    --device-turn: 1;
+  }
+
+  & > .glass {
+    --device-turn: inherit;
+    inset: calc((var(--_bh) - var(--_gh)) / 2 * var(--device-unit))
+      calc((var(--_bw) - var(--_gw)) / 2 * var(--device-unit));
+    border-radius: calc(var(--_gr) * var(--device-unit));
+  }
+
+  /* The content turns the other way, once, at 45 degrees, behind a short fade. */
+  & > .glass > .screen {
+    --device-turn: inherit;
+    --_land: clamp(0, (var(--device-turn) - 0.5) * 100000, 1);
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: calc((var(--_gw) + (var(--_gh) - var(--_gw)) * var(--_land)) * var(--device-unit));
+    height: calc((var(--_gh) + (var(--_gw) - var(--_gh)) * var(--_land)) * var(--device-unit));
+    opacity: clamp(0, max(var(--device-turn) - 0.5, 0.5 - var(--device-turn)) * 4 - 0.1, 1);
+    transform: translate(-50%, -50%) rotate(calc(var(--_land) * 90deg));
+  }
+
+  & > .lens {
+    top: calc(13 * var(--device-unit));
+    left: 50%;
+    width: calc(9 * var(--device-unit));
+    height: calc(9 * var(--device-unit));
+    margin-left: calc(-4.5 * var(--device-unit));
+  }
+}
+
+/* The side of the slab, seen only while it tilts. */
+.edge {
+  display: var(--_edge);
+  position: absolute;
+  inset: 0;
+  background: var(--_lo);
+  border-radius: inherit;
+
+  &:nth-of-type(1) {
+    background: var(--_mid);
+    transform: translateZ(calc(-10 * var(--device-unit)));
+  }
+
+  &:nth-of-type(2) {
+    transform: translateZ(calc(-20 * var(--device-unit)));
+  }
+
+  &:nth-of-type(3) {
+    transform: translateZ(calc(-30 * var(--device-unit)));
+  }
+}
+
+.cutout {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  background: #000;
+  pointer-events: none;
+
+  &[data-cutout='island'] {
+    top: calc(12 * var(--device-unit));
+    width: calc(126 * var(--device-unit));
+    height: calc(36 * var(--device-unit));
+    margin-left: calc(-63 * var(--device-unit));
+    border-radius: calc(18 * var(--device-unit));
+  }
+
+  &[data-cutout='notch'] {
+    top: -1px;
+    width: calc(160 * var(--device-unit));
+    height: calc(31 * var(--device-unit) + 1px);
+    margin-left: calc(-80 * var(--device-unit));
+    border-radius: 0 0 calc(19 * var(--device-unit)) calc(19 * var(--device-unit));
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: calc(8 * var(--device-unit));
+      height: calc(8 * var(--device-unit));
+    }
+
+    &::before {
+      right: 100%;
+      background: radial-gradient(circle at 0 100%, transparent 69%, #000 72%);
+    }
+
+    &::after {
+      left: 100%;
+      background: radial-gradient(circle at 100% 100%, transparent 69%, #000 72%);
+    }
+  }
+
+  &[data-cutout='hole'] {
+    top: calc(16 * var(--device-unit));
+    width: calc(26 * var(--device-unit));
+    height: calc(26 * var(--device-unit));
+    margin-left: calc(-13 * var(--device-unit));
+    border-radius: 50%;
+  }
+
+  & > .lens {
+    top: 50%;
+    right: calc(12 * var(--device-unit));
+    width: calc(12 * var(--device-unit));
+    height: calc(12 * var(--device-unit));
+    transform: translateY(-50%);
+  }
+
+  &[data-cutout='notch'] > .lens {
+    right: calc(30 * var(--device-unit));
+  }
+
+  &[data-cutout='hole'] > .lens {
+    right: calc(7 * var(--device-unit));
+  }
+
+  .front > .glass > &[data-cutout='notch'] {
+    width: calc(190 * var(--device-unit));
+    height: calc(34 * var(--device-unit));
+    margin-left: calc(-95 * var(--device-unit));
+    border-radius: 0 0 calc(12 * var(--device-unit)) calc(12 * var(--device-unit));
+  }
+
+  .front > .glass > &[data-cutout='notch'] > .lens {
+    right: 50%;
+    margin-right: calc(-6 * var(--device-unit));
+  }
+}
+
+.lens {
+  position: absolute;
+  background: radial-gradient(circle at 38% 34%, #4a5578, #171a26 55%, #0b0c12);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* --_at: where it begins, --_long: how long it is. */
+.button {
+  position: absolute;
+  top: calc(var(--_at) * var(--device-unit));
+  width: calc(6 * var(--device-unit));
+  height: calc(var(--_long) * var(--device-unit));
+  background: linear-gradient(90deg, var(--_mid), var(--_lo));
+  border-radius: calc(2.5 * var(--device-unit));
+  transform: translateZ(calc(-15 * var(--device-unit)));
+
+  &[data-side='right'] {
+    right: calc(-3 * var(--device-unit));
+  }
+
+  &[data-side='left'] {
+    left: calc(-3 * var(--device-unit));
+    background: linear-gradient(270deg, var(--_mid), var(--_lo));
+  }
+
+  &[data-side='top'] {
+    top: calc(-3 * var(--device-unit));
+    right: calc(var(--_at) * var(--device-unit));
+    width: calc(var(--_long) * var(--device-unit));
+    height: calc(6 * var(--device-unit));
+    background: linear-gradient(180deg, var(--_lo), var(--_mid));
+  }
+}
+
+/* ---- the shadow falls down the page whichever way the slab is turned. A plane of its own, behind:
+   painted with the slab, WebKit left a dark square at the corners each time the screen changed ---- */
+.root[data-with-shadow] > .stage > .rig > .body::after,
+.root[data-with-shadow] > .stage > .rig > .pane::after {
+  --device-turn: inherit;
+  --_fall: calc(var(--device-turn) * 90deg);
+  --_drop: calc(var(--_far) * var(--device-unit));
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    calc(sin(var(--_fall)) * var(--_drop) * -0.02) calc(cos(var(--_fall)) * var(--_drop) * 0.02)
+      calc(var(--_drop) * 0.036) calc(var(--_drop) * -0.004) rgba(0, 0, 0, var(--_shade)),
+    calc(sin(var(--_fall)) * var(--_drop) * -0.004) calc(cos(var(--_fall)) * var(--_drop) * 0.004)
+      calc(var(--_drop) * 0.009) rgba(0, 0, 0, calc(var(--_shade) * 0.6));
+  transform: translateZ(calc(-32 * var(--device-unit)));
+}
+
+/* ---- watch ---- */
+
+/* The strap is parallel to the case and draws its lean inside: Chromium cuts planes that would meet,
+   and the case with them. */
+.strap {
+  position: absolute;
+  left: calc(-78 * var(--device-unit));
+  width: calc(156 * var(--device-unit));
+  height: calc(150 * var(--device-unit));
+  transform: translateZ(calc(-14 * var(--device-unit)));
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(0, 0, 0, 0.42), transparent 16% 84%, rgba(0, 0, 0, 0.42)),
+      linear-gradient(var(--_from), rgba(0, 0, 0, 0.5), transparent 22% 60%, rgba(0, 0, 0, 0.38)),
+      var(--_strap);
+  }
+
+  &[data-side='top'] {
+    --_from: 0deg;
+    top: calc(-262 * var(--device-unit));
+
+    &::before {
+      border-radius: calc(26 * var(--device-unit)) calc(26 * var(--device-unit)) 0 0;
+      transform: perspective(calc(1100 * var(--device-unit))) rotateX(24deg);
+      transform-origin: 50% 100%;
+    }
+  }
+
+  &[data-side='bottom'] {
+    --_from: 180deg;
+    top: calc(112 * var(--device-unit));
+
+    &::before {
+      border-radius: 0 0 calc(26 * var(--device-unit)) calc(26 * var(--device-unit));
+      transform: perspective(calc(1100 * var(--device-unit))) rotateX(-24deg);
+      transform-origin: 50% 0;
+    }
+  }
+}
+
+.crown {
+  position: absolute;
+  top: calc(66 * var(--device-unit));
+  right: calc(-15 * var(--device-unit));
+  width: calc(17 * var(--device-unit));
+  height: calc(48 * var(--device-unit));
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 28% 68%, rgba(0, 0, 0, 0.6)),
+    linear-gradient(90deg, var(--_lo), transparent 40%),
+    repeating-linear-gradient(
+      180deg,
+      var(--_hi) 0 calc(2 * var(--device-unit)),
+      var(--_lo) calc(2 * var(--device-unit)) calc(4 * var(--device-unit))
+    );
+  background-position:
+    0 0,
+    0 0,
+    0 var(--device-crown-offset, 0px);
+  border-radius: calc(4 * var(--device-unit)) calc(7 * var(--device-unit))
+    calc(7 * var(--device-unit)) calc(4 * var(--device-unit));
+  transform: translateZ(calc(-8 * var(--device-unit)));
+
+  &[role='slider'] {
+    cursor: ns-resize;
+    pointer-events: auto;
+    touch-action: none;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 28px);
+      height: max(100%, 44px);
+      transform: translate(-20%, -50%);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mantine-primary-color-filled);
+      outline-offset: 2px;
+    }
+  }
+}
+
+/* ---- laptop ---- */
+.lid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform: rotateX(var(--_lid));
+  transform-style: preserve-3d;
+
+  /* A spring: 2% past the end, and back. */
+  transition: transform var(--_duration)
+    linear(
+      0,
+      0.022 4%,
+      0.083 8.3%,
+      0.291 17.4%,
+      0.557 27.9%,
+      0.756 37.3%,
+      0.886 45.5%,
+      0.968 53.6%,
+      1.008 61.5%,
+      1.02 70%,
+      1.014 80%,
+      1.004 91%,
+      1
+    );
+
+  /* It lands on the deck, and does not bounce. */
+  .root[data-closed] > .stage > .rig > & {
+    transition: transform calc(var(--_duration) * 0.8) cubic-bezier(0.5, 0, 0.3, 1);
+  }
+
+  /* The thickness of the lid. Each strip faces out: seen from behind it would be a line round the
+     open screen. */
+  & > .plane {
+    top: calc(-862 * var(--device-unit));
+    left: calc(-628 * var(--device-unit));
+    width: calc(1256 * var(--device-unit));
+    height: calc(14 * var(--device-unit));
+    background: linear-gradient(180deg, var(--_hi), var(--_lo));
+    backface-visibility: hidden;
+    transform: translateZ(calc(-14 * var(--device-unit))) rotateX(90deg);
+    transform-origin: 0 0;
+
+    &[data-corner] {
+      width: calc(56.6 * var(--device-unit));
+    }
+
+    &[data-corner='left'] {
+      top: calc(-822 * var(--device-unit));
+      left: calc(-668 * var(--device-unit));
+      transform: translateZ(calc(-14 * var(--device-unit))) rotateZ(-45deg) rotateX(90deg);
+    }
+
+    &[data-corner='right'] {
+      left: calc(628 * var(--device-unit));
+      transform: translateZ(calc(-14 * var(--device-unit))) rotateZ(45deg) rotateX(90deg);
+    }
+  }
+}
+
+.front,
+.back {
+  position: absolute;
+  top: calc(-862 * var(--device-unit));
+  left: calc(-668 * var(--device-unit));
+  width: calc(1336 * var(--device-unit));
+  height: calc(862 * var(--device-unit));
+  backface-visibility: hidden;
+  border-radius: calc(40 * var(--device-unit)) calc(40 * var(--device-unit))
+    calc(8 * var(--device-unit)) calc(8 * var(--device-unit));
+}
+
+.front {
+  background: var(--_bezel);
+  box-shadow:
+    inset 0 0 0 max(1px, calc(4 * var(--device-unit))) var(--_mid),
+    inset 0 0 0 max(1.5px, calc(6 * var(--device-unit))) #000;
+
+  /* Without a transform Firefox measures this plane from the hinge's point, and widens the page. */
+  transform: translateZ(0);
+
+  & > .glass {
+    top: calc(28 * var(--device-unit));
+    left: calc(28 * var(--device-unit));
+    width: calc(1280 * var(--device-unit));
+    height: calc(800 * var(--device-unit));
+    border-radius: calc(14 * var(--device-unit)) calc(14 * var(--device-unit))
+      calc(4 * var(--device-unit)) calc(4 * var(--device-unit));
+
+    /* The display wakes as the lid rises and sleeps as it falls. */
+    &::after {
+      content: '';
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      background: #000;
+      opacity: var(--_asleep);
+      pointer-events: none;
+      transition: opacity calc(var(--_duration) * 0.4) ease calc(var(--_duration) * 0.25);
+    }
+  }
+
+  & > .lens {
+    top: calc(11 * var(--device-unit));
+    left: 50%;
+    width: calc(9 * var(--device-unit));
+    height: calc(9 * var(--device-unit));
+    margin-left: calc(-4.5 * var(--device-unit));
+  }
+
+  .root[data-closed] > .stage > .rig > .lid > & {
+    visibility: hidden;
+    transition: visibility 0s calc(var(--_duration) * 0.8);
+  }
+
+  .root[data-closed] > .stage > .rig > .lid > & > .glass::after {
+    transition-delay: calc(var(--_duration) * 0.15);
+  }
+}
+
+.back {
+  background: linear-gradient(0deg, var(--_mid), var(--_hi) 55%, var(--_mid));
+  box-shadow: inset 0 0 0 max(0.5px, calc(2 * var(--device-unit)))
+    color-mix(in srgb, var(--_hi) 70%, #fff 20%);
+  transform: translateZ(calc(-14 * var(--device-unit))) rotateY(180deg);
+}
+
+.plane {
+  position: absolute;
+}
+
+.deck {
+  position: absolute;
+  top: 0;
+  left: calc(-668 * var(--device-unit));
+  width: calc(1336 * var(--device-unit));
+  height: calc(862 * var(--device-unit));
+  background: linear-gradient(180deg, var(--_mid), var(--_hi));
+  border-radius: calc(8 * var(--device-unit)) calc(8 * var(--device-unit))
+    calc(40 * var(--device-unit)) calc(40 * var(--device-unit));
+  box-shadow: inset 0 0 0 max(0.5px, calc(2 * var(--device-unit)))
+    color-mix(in srgb, var(--_hi) 70%, #fff 20%);
+  transform: rotateX(90deg);
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+
+  /* Under a shut lid only a sliver shows, at the rounded corners: in shade. */
+  .root[data-closed] > .stage > .rig > & {
+    background: var(--_lo);
+    box-shadow: none;
+    transition:
+      background 0s calc(var(--_duration) * 0.8),
+      box-shadow 0s calc(var(--_duration) * 0.8);
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 14%;
+    left: 14%;
+    height: calc(26 * var(--device-unit));
+    background: linear-gradient(180deg, #000, #1c1d21);
+    border-radius: 0 0 calc(6 * var(--device-unit)) calc(6 * var(--device-unit));
+  }
+
+  & > .plane {
+    background: linear-gradient(var(--_away, 180deg), var(--_mid), var(--_lo));
+
+    &[data-side='front'] {
+      top: 100%;
+      right: calc(40 * var(--device-unit));
+      left: calc(40 * var(--device-unit));
+      height: calc(24 * var(--device-unit));
+      transform: rotateX(-90deg);
+      transform-origin: 50% 0;
+
+      /* The notch for a thumb. */
+      &::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: calc(210 * var(--device-unit));
+        height: calc(11 * var(--device-unit));
+        margin-left: calc(-105 * var(--device-unit));
+        background: var(--_lo);
+        border-radius: 0 0 calc(10 * var(--device-unit)) calc(10 * var(--device-unit));
+        box-shadow: inset 0 calc(3 * var(--device-unit)) calc(4 * var(--device-unit))
+          rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    &[data-side='left'],
+    &[data-side='right'] {
+      top: calc(6 * var(--device-unit));
+      bottom: calc(40 * var(--device-unit));
+      width: calc(24 * var(--device-unit));
+    }
+
+    &[data-side='left'] {
+      --_away: 90deg;
+      left: 0;
+      transform: rotateY(90deg);
+      transform-origin: 0 50%;
+    }
+
+    &[data-side='right'] {
+      --_away: 270deg;
+      right: 0;
+      transform: rotateY(-90deg);
+      transform-origin: 100% 50%;
+    }
+
+    &[data-corner] {
+      top: 100%;
+      width: calc(56.6 * var(--device-unit));
+      height: calc(24 * var(--device-unit));
+      transform-origin: 0 0;
+    }
+
+    &[data-corner='right'] {
+      left: calc(100% - 40 * var(--device-unit));
+      transform: rotateZ(-45deg) rotateX(-90deg);
+    }
+
+    &[data-corner='left'] {
+      top: calc(100% - 40 * var(--device-unit));
+      left: 0;
+      transform: rotateZ(45deg) rotateX(-90deg);
+    }
+  }
+}
+
+/* It lies on the floor, in the scene. */
+.shadow {
+  position: absolute;
+  inset: calc(30 * var(--device-unit)) calc(6 * var(--device-unit)) calc(6 * var(--device-unit));
+  background: rgba(0, 0, 0, var(--_shade));
+  border-radius: calc(40 * var(--device-unit));
+  box-shadow: 0 calc(20 * var(--device-unit)) calc(90 * var(--device-unit))
+    calc(24 * var(--device-unit)) rgba(0, 0, 0, var(--_shade));
+  transform: translateZ(calc(-26 * var(--device-unit)));
+}
+
+.keyboard {
+  position: absolute;
+  top: calc(56 * var(--device-unit));
+  right: calc(94 * var(--device-unit));
+  left: calc(94 * var(--device-unit));
+  height: calc(420 * var(--device-unit));
+  background: #0c0c0f;
+  border-radius: calc(16 * var(--device-unit));
+
+  /* Six rows, one gradient each: --_p from a key to the next, --_k the key. */
+  &::before {
+    --_p: calc(81.36 * var(--device-unit));
+    --_k: calc(70.36 * var(--device-unit));
+    --_key: #2a2b31;
+    content: '';
+    position: absolute;
+    inset: calc(10 * var(--device-unit));
+    background-image:
+      repeating-linear-gradient(90deg, var(--_key) 0 var(--_k), transparent 0 var(--_p)),
+      repeating-linear-gradient(90deg, var(--_key) 0 var(--_k), transparent 0 var(--_p)),
+      repeating-linear-gradient(
+        90deg,
+        var(--_key) 0 calc(var(--_k) - 40 * var(--device-unit)),
+        transparent 0 calc(var(--_p) - 40 * var(--device-unit)),
+        var(--_key) 0 var(--_p)
+      ),
+      repeating-linear-gradient(
+        90deg,
+        var(--_key) 0 calc(var(--_k) - 20 * var(--device-unit)),
+        transparent 0 calc(var(--_p) - 20 * var(--device-unit)),
+        var(--_key) 0 var(--_p)
+      ),
+      repeating-linear-gradient(
+        90deg,
+        var(--_key) 0 calc(var(--_k) - 60 * var(--device-unit)),
+        transparent 0 calc(var(--_p) - 60 * var(--device-unit)),
+        var(--_key) 0 var(--_p)
+      ),
+      linear-gradient(
+        90deg,
+        var(--_key) 0 6%,
+        transparent 0 7%,
+        var(--_key) 0 13%,
+        transparent 0 14%,
+        var(--_key) 0 20%,
+        transparent 0 21%,
+        var(--_key) 0 28%,
+        transparent 0 29%,
+        var(--_key) 0 64%,
+        transparent 0 65%,
+        var(--_key) 0 72%,
+        transparent 0 73%,
+        var(--_key) 0 79%,
+        transparent 0 80%,
+        var(--_key) 0 86%,
+        transparent 0 87%,
+        var(--_key) 0 93%,
+        transparent 0 94%,
+        var(--_key) 0
+      );
+    background-repeat: no-repeat;
+    background-position:
+      0 0,
+      0 17%,
+      0 38.4%,
+      0 59.6%,
+      0 80.8%,
+      0 100%;
+    background-size:
+      100% 11%,
+      100% 14.6%,
+      100% 14.6%,
+      100% 14.6%,
+      100% 14.6%,
+      100% 13.4%;
+  }
+}
+
+.trackpad {
+  position: absolute;
+  top: calc(512 * var(--device-unit));
+  left: 50%;
+  width: calc(500 * var(--device-unit));
+  height: calc(314 * var(--device-unit));
+  margin-left: calc(-250 * var(--device-unit));
+  background: color-mix(in srgb, var(--_mid) 50%, var(--_hi));
+  border-radius: calc(20 * var(--device-unit));
+  box-shadow: inset 0 0 0 max(0.5px, calc(3 * var(--device-unit)))
+    color-mix(in srgb, var(--_lo) 60%, transparent);
+}
+
+/* ---- browser and window: a bar over a screen ---- */
+.pane {
+  position: absolute;
+  top: calc(var(--_h) / -2 * var(--device-unit));
+  left: calc(var(--_w) / -2 * var(--device-unit));
+  width: calc(var(--_w) * var(--device-unit));
+  height: calc(var(--_h) * var(--device-unit));
+  background: var(--_bar-bg);
+  border-radius: calc(var(--_r) * var(--device-unit));
+  box-shadow: 0 0 0 1px var(--_line);
+  transform-style: preserve-3d;
+
+  /* No black border here, so no black under the screen: it would be a line along the foot. */
+  & > .glass {
+    inset: calc(var(--_bar) * var(--device-unit)) 0 0;
+    background: var(--mantine-color-body);
+    border-radius: 0 0 calc(var(--_r) * var(--device-unit)) calc(var(--_r) * var(--device-unit));
+  }
+}
+
+.bar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 46%) 1fr;
+  align-items: center;
+  height: calc(var(--_bar) * var(--device-unit));
+  padding-inline: calc(24 * var(--device-unit));
+  color: var(--_bar-ink);
+  font-family: var(--mantine-font-family);
+  font-size: calc(19 * var(--device-unit));
+  line-height: 1;
+  box-shadow: inset 0 max(-1px, calc(-1 * var(--device-unit))) var(--_line);
+
+  .root[data-type='window'] > .stage > .rig > .pane > & {
+    padding-inline: calc(18 * var(--device-unit));
+    font-size: calc(17 * var(--device-unit));
+    font-weight: 600;
+  }
+}
+
+/* Three dots, never in the colors of a system. */
+.controls {
+  --_dot: calc(17 * var(--device-unit));
+  --_gap: calc(11 * var(--device-unit));
+  grid-row: 1;
+  grid-column: 1;
+  width: calc(3 * var(--_dot) + 2 * var(--_gap));
+  height: var(--_dot);
+  background: radial-gradient(circle closest-side, var(--_bar-dot) 94%, transparent)
+    calc(var(--_gap) / -2) 0 / calc(var(--_dot) + var(--_gap)) 100%;
+
+  &[data-side='end'] {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .root[data-type='window'] > .stage > .rig > .pane > .bar > & {
+    --_dot: calc(15 * var(--device-unit));
+    --_gap: calc(9 * var(--device-unit));
+  }
+}
+
+.address,
+.title {
+  grid-row: 1;
+  grid-column: 2;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.address {
+  padding: calc(12 * var(--device-unit)) calc(18 * var(--device-unit));
+  background: var(--_bar-field);
+  border-radius: calc(12 * var(--device-unit));
+}
+
+.title {
+  line-height: 1.3;
+}
+
+/* ---- who needs less ---- */
+.root[data-static] > .stage,
+.root[data-static] > .stage > .rig > .body,
+.root[data-static] > .stage > .rig > .deck,
+.root[data-static] > .stage > .rig > .lid,
+.root[data-static] > .stage > .rig > .lid > .front,
+.root[data-static] > .stage > .rig > .lid > .front > .glass::after {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root > .stage,
+  .root > .stage > .rig > .body,
+  .root > .stage > .rig > .deck,
+  .root > .stage > .rig > .lid,
+  .root > .stage > .rig > .lid > .front,
+  .root > .stage > .rig > .lid > .front > .glass::after {
+    transition: none !important;
+  }
+}
+
+/* With no script nothing could ever open it, and paper has no lid to lift. */
+@media (scripting: none), print {
+  .root[data-closed] {
+    --_lid: 11deg;
+    --_asleep: 0;
+  }
+
+  .root[data-closed] > .stage > .rig > .lid > .front {
+    visibility: inherit;
+  }
+
+  .root[data-closed] > .stage > .rig > .lid > .front > .glass > .screen {
+    pointer-events: auto;
+  }
+
+  .root[data-closed] > .stage > .rig > .deck {
+    background: linear-gradient(180deg, var(--_mid), var(--_hi));
+  }
+}
+
+@media print {
+  .root {
+    break-inside: avoid;
+  }
+
+  .root[data-with-shadow] {
+    --_shade: 0 !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .body,
+  .front,
+  .back,
+  .deck,
+  .pane {
+    outline: 1px solid CanvasText;
+  }
+}

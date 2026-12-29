@@ -2,9 +2,7 @@
 
 ## Project
 
-`@gfazioli/mantine-led` — This is the **GitHub template** used to bootstrap every Mantine Extensions component library. It contains a working LED component as a reference implementation. Every component repo in the ecosystem (the table in the workspace's `CLAUDE.md`) is cloned from this template and shares its structure, build pipeline, and tooling.
-
-Changes to shared files here (Shell, Footer, scripts, configs) must be propagated manually to all component repos.
+`@gfazioli/mantine-device`: `Device`, frames of a phone, a tablet, a laptop, a watch, a browser and a window in pure CSS, with live content on the screen. Built from the `mantine-base-component` template, whose structure, build and tooling it shares.
 
 ## Commands
 
@@ -36,13 +34,11 @@ Yarn workspaces monorepo with two workspaces: `package/` (npm package) and `docs
 
 ### Package Source (`package/src/`)
 
-The LED component is the canonical reference implementation:
-
-- `Led.tsx` — Main component using `polymorphicFactory()` with Mantine's Styles API
-- `Led.module.css` — CSS module with custom properties and data-attribute selectors
-- `Led.test.tsx` — Jest tests using `@mantine-tests/core` render helper
-- `Led.story.tsx` — Storybook stories
-- `index.ts` — Public exports (component + types)
+- `DeviceFrame.tsx`: every frame. `Device.tsx` (types and statics) and `DevicePhone.tsx` to `DeviceWindow.tsx` only call it, one file each because `docgen` reads one component a file.
+- `drawings.tsx`: the pieces of each frame, `Crown.tsx`: the crown, a drawing or a slider.
+- `DeviceScreen.tsx`: the content laid out at a fixed width and scaled.
+- `use-tilt.ts` (the spring), `use-turn.ts` (the box and the centre while a device turns), `use-lid.ts` (`inert` and the focus of a shut laptop). They write on the elements: a frame never renders for a movement.
+- `Device.module.css`: the whole drawing. `DeviceMediaVariables.tsx`: the responsive props, as media queries.
 
 ### Build Pipeline
 
@@ -60,39 +56,27 @@ Rollup bundles to dual ESM (`dist/esm/`) and CJS (`dist/cjs/`) with `'use client
 
 The `next.config.mjs` dynamically sets `basePath` from the repository field in `package/package.json`.
 
-## Component Details
+The demos share an app, `docs/demos/_thermostat.tsx`. What the code tabs show is a copy of it, `_thermostat.source.ts`: change both.
 
-### Component Authoring Pattern
+## Traps
 
-Every component follows Mantine's Styles API pattern. Use the LED component (`package/src/Led.tsx`) as the canonical reference:
-
-1. **Factory type** — Define a `PolymorphicFactory` type specifying props, default element, stylesNames, variants, and CSS variables.
-2. **Props interface** — Extend `BoxProps` + your base props + `StylesApiProps<YourFactory>`.
-3. **Default props** — Declare a `defaultProps` partial object.
-4. **CSS Variables resolver** — Use `createVarsResolver<YourFactory>()` to map props to CSS custom properties.
-5. **Component body** — Use `polymorphicFactory()` with `useProps()` and `useStyles()` hooks. Render via Mantine's `Box` with `getStyles('partName')` and `mod` for data attributes.
-6. **Attach classes** — Set `Component.classes = classes` and `Component.displayName`.
-
-### CSS Modules (`Component.module.css`)
-
-- Use CSS custom properties (`--component-*`) for all dynamic values
-- Define sizes via `--component-size-{xs,sm,md,lg,xl}`
-- Use `[data-attribute]` selectors for state/variant styling
-- Animations go in `@keyframes` within the module
-
-### Exports pattern (`package/src/index.ts`)
-
-Export the component and its public types (base props, CSS variables type, factory type). Do not export internal types.
+- Every length in the drawing is a number times `--device-unit`, a registered `@property`: `100cqw` over the width of the drawing. A `calc()` with the unit written on the root is computed there, before there is a container, so the root holds bare numbers only.
+- `Device.Screen` scales by `tan(atan2(100cqw, 390px))`, a length over a length with no unit. `calc(100cqw / 390px)` fails in Firefox 156, and `zoom` lays the text out again.
+- `.rig`, which leans, has no size and takes no pointer, and `.screen` takes it back. A full-size layer in 3D lies over the leaning screen and swallows the clicks on one half of it.
+- `isolation: isolate` on the stage: without it what is in the page paints between the layers of the frame.
+- An `opacity`, a `filter`, a `mask` or an `overflow` below `.stage` flattens the 3D: the lid lies on the deck.
+- The back of the lid needs `backface-visibility: hidden`, or it takes the clicks of the open screen.
+- The selectors of the frames use child combinators, so that a frame inside a frame keeps its own look.
+- `inert` is set in an effect and never rendered: with no script a laptop is open, and its screen has to work.
+- `@mixin dark` adds a selector and wins over a plain rule, `@media print` included.
 
 ## Testing
 
-Jest with `jsdom` environment, `esbuild-jest` transform, CSS mocked via `identity-obj-proxy`. Component tests use `@mantine-tests/core` render helper (not directly `@testing-library/react`).
-
-Standard test coverage: renders without crashing, forwards ref, data attributes for props/variants/states.
+Jest with `jsdom`, `esbuild-jest`, CSS mocked via `identity-obj-proxy`. Mantine's `test` environment stops every movement: tests of the tilt and of the turn render with `env="default"`. jsdom has no layout: the scale, the 3D and what a click on a leaning screen reaches need a browser, and all three engines.
 
 ## Ecosystem
 
-This repo is the **template** for the Mantine Extensions ecosystem. See the workspace (the parent directory) for:
+This repo is part of the Mantine Extensions ecosystem. See the workspace (the parent directory) for:
 - Development checklist and cross-cutting patterns (compound components, responsive CSS, GitHub sync): the workspace's `.claude/rules/component-development.md`, which loads with this repo's files
 - Update packages workflow: the workspace's `fleet-maintenance` skill
 - Release process: the workspace's `/release` command
