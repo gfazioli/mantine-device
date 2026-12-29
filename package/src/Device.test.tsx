@@ -175,11 +175,12 @@ describe('Device', () => {
     });
 
     it('is a camera in the frame of a laptop, or a notch', () => {
-      const { part, update } = render(<Device.Laptop />);
+      const { part, parts, update } = render(<Device.Laptop />);
       expect(part('cutout')).toBeNull();
       expect(part('lens')).toBeInTheDocument();
       update(<Device.Laptop cutout="notch" />);
       expect(part('cutout')).toHaveAttribute('data-cutout', 'notch');
+      expect(parts('lens')).toHaveLength(1);
     });
   });
 
@@ -339,6 +340,13 @@ describe('Device', () => {
       fireEvent.pointerUp(slider);
       onChange.mockClear();
       fireEvent.pointerMove(slider, { clientY: 0 });
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('does not turn with the right button', () => {
+      const { slider, onChange } = crown();
+      fireEvent.pointerDown(slider, { button: 2, clientY: 100 });
+      fireEvent.pointerMove(slider, { clientY: 50 });
       expect(onChange).not.toHaveBeenCalled();
     });
   });

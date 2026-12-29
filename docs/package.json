@@ -11,7 +11,6 @@
   "dependencies": {
     "@gfazioli/mantine-device": "workspace:*",
     "@gfazioli/mantine-dynamic-island": "^1.0.1",
-    "@gfazioli/mantine-led": "^4.0.26",
     "@gfazioli/mantine-parallax": "^4.1.2",
     "@gfazioli/mantine-reflection": "^3.0.23",
     "@gfazioli/mantine-scene": "^2.3.0",
