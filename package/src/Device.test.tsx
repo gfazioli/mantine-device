@@ -1,5 +1,5 @@
 import { MantineProvider, type MantineThemeOverride } from '@mantine/core';
-import { act, fireEvent, render as testingRender, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render as testingRender, screen } from '@testing-library/react';
 import React, { createRef } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { Device, DeviceScreen, type DeviceProps } from './index';
@@ -340,12 +340,19 @@ describe('Device', () => {
       expect(onChange).toHaveBeenLastCalledWith(2.5);
     });
 
-    it('takes the focus from a press, and the page selects no text', () => {
+    it('goes to an end between two steps', () => {
+      const { slider, onChange } = crown({ value: 2.4, min: 0, max: 2.4, step: 1 });
+      fireEvent.keyDown(slider, { key: 'End' });
+      expect(onChange).not.toHaveBeenCalled();
+      fireEvent.keyDown(slider, { key: 'Home' });
+      expect(onChange).toHaveBeenLastCalledWith(0);
+    });
+
+    it('starts no selection of text', () => {
       const { slider } = crown();
-      expect(fireEvent.mouseDown(slider, { button: 2 })).toBe(true);
-      expect(slider).not.toHaveFocus();
-      expect(fireEvent.mouseDown(slider, { button: 0 })).toBe(false);
-      expect(slider).toHaveFocus();
+      expect(fireEvent(slider, new Event('selectstart', { bubbles: true, cancelable: true }))).toBe(
+        false
+      );
     });
 
     it('has no tail of decimals', () => {
@@ -589,6 +596,14 @@ describe('Device', () => {
       expect(layout().style.getPropertyValue('--device-screen-background')).toBe(
         'var(--mantine-color-blue-6)'
       );
+      const own = { '--device-screen-background': 'red' } as React.CSSProperties;
+      cleanup();
+      render(
+        <Device.Phone>
+          <Device.Screen style={own} />
+        </Device.Phone>
+      );
+      expect(layout().style.getPropertyValue('--device-screen-background')).toBe('red');
     });
   });
 

@@ -66,7 +66,7 @@ Children go straight on the glass, at the size it has on the page: right for a v
 
 <Demo data={demos.screen} />
 
-`width` is the width of the layout in px, and by default it is the one of the device: 390 for a phone, 820 for a tablet, 1280 for a laptop and a browser, 198 for a watch and 800 for a window. With `scrollable` a taller content scrolls inside the screen, and `viewportRef` and `viewportProps` reach the element that scrolls.
+`width` is the width of the layout in px, and by default it is the one of the device: 390 for a phone, 820 for a tablet, 1280 for a laptop and a browser, 198 for a watch and 800 for a window. With `scrollable` a taller content scrolls inside the screen, and `viewportRef` and `viewportProps` reach the element that scrolls. The children are laid out as on a page: for a column or a grid put a `Stack` or a `SimpleGrid` inside, rather than `display` on the screen.
 
 Four things to know about a scaled screen:
 

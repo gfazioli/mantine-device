@@ -29,11 +29,21 @@ export interface DeviceCrown {
   valueText?: (value: number) => string;
 }
 
-/** The nearest step, without the tail of a sum of decimals. */
+/** The nearest step or an end, without the tail of a sum of decimals. */
 function snap(value: number, min: number, max: number, step: number) {
+  if (value <= min || value >= max) {
+    return value <= min ? min : max;
+  }
   const decimals = Math.max(...[step, min, max].map((n) => `${n}`.split('.')[1]?.length ?? 0));
   const stepped = min + Math.round((value - min) / step) * step;
   return Number(clamp(stepped, min, max).toFixed(decimals));
+}
+
+/** Or WebKit would select the text a drag goes over. React has no `onSelectStart`. */
+function preventSelection(node: HTMLElement) {
+  const prevent = (event: Event) => event.preventDefault();
+  node.addEventListener('selectstart', prevent);
+  return () => node.removeEventListener('selectstart', prevent);
 }
 
 interface CrownProps {
@@ -94,14 +104,6 @@ function CrownSlider({
     }
   };
 
-  // Or WebKit would select the text the pointer goes over. It takes the focus away too.
-  const handleMouseDown = (event: React.MouseEvent<HTMLElement>) => {
-    if (event.button === 0) {
-      event.preventDefault();
-      event.currentTarget.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
-    }
-  };
-
   const handlePointerMove = (event: React.PointerEvent) => {
     if (drag.current) {
       const steps = Math.round((drag.current.y - event.clientY) / STEP_DISTANCE);
@@ -118,6 +120,7 @@ function CrownSlider({
 
   return (
     <span
+      ref={preventSelection}
       {...getStyles('crown', {
         focusable: true,
         style: { '--device-crown-offset': `calc(${ridges} * var(--device-unit))` },
@@ -131,7 +134,6 @@ function CrownSlider({
       aria-valuenow={value}
       aria-valuetext={valueText?.(value)}
       onKeyDown={handleKeyDown}
-      onMouseDown={handleMouseDown}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={release}

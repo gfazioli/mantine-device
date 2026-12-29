@@ -78,8 +78,9 @@ export const DeviceStylesApi: StylesApiData<DeviceFactory> = {
 
 export const DeviceScreenStylesApi: StylesApiData<any> = {
   selectors: {
-    root: 'Root element, as wide as `width` and scaled to the glass. A container named `device`',
-    viewport: 'What the children land in, and what scrolls',
+    root: 'Root element, as wide as `width` and scaled to the glass',
+    viewport:
+      'What the children land in, and what scrolls. A container named `device`, as large as what the camera leaves free',
   },
 
   vars: {
