@@ -2,7 +2,7 @@
 
 > Phone, tablet, laptop, watch, browser and window frames in pure CSS, with live content on the screen.
 
-- Version: 1.0.0
+- Version: 1.0.1
 - Install: `npm install @gfazioli/mantine-device`
 - Import: `import { Device } from '@gfazioli/mantine-device';`
 - Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-device/styles.css';`
@@ -845,11 +845,11 @@ function Demo() {
   );
 
   return (
-    <Flex wrap="wrap" justify="center" align="center" gap={48}>
+    <Flex wrap="wrap" justify="center" align="center" gap={40}>
       <Device.Laptop size={640}>{app}</Device.Laptop>
       <Device.Tablet size={300}>{app}</Device.Tablet>
       <Device.Phone size={190}>{app}</Device.Phone>
-      <Device.Watch size={130}>{app}</Device.Watch>
+      <Device.Watch size={170}>{app}</Device.Watch>
     </Flex>
   );
 }

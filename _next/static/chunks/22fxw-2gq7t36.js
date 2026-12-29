@@ -638,7 +638,7 @@ function Demo() {
     </Group>
   );
 }
-`},...gl],defaultExpanded:!1},hT={type:"code",component:function(){let a=gj(),c=(0,b.jsx)(gf.Screen,{children:(0,b.jsx)(gk,{home:a})});return(0,b.jsxs)(gQ,{wrap:"wrap",justify:"center",align:"center",gap:48,children:[(0,b.jsx)(gf.Laptop,{size:640,children:c}),(0,b.jsx)(gf.Tablet,{size:300,children:c}),(0,b.jsx)(gf.Phone,{size:190,children:c}),(0,b.jsx)(gf.Watch,{size:130,children:c})]})},code:[{fileName:"Demo.tsx",language:"tsx",code:`
+`},...gl],defaultExpanded:!1},hT={type:"code",component:function(){let a=gj(),c=(0,b.jsx)(gf.Screen,{children:(0,b.jsx)(gk,{home:a})});return(0,b.jsxs)(gQ,{wrap:"wrap",justify:"center",align:"center",gap:40,children:[(0,b.jsx)(gf.Laptop,{size:640,children:c}),(0,b.jsx)(gf.Tablet,{size:300,children:c}),(0,b.jsx)(gf.Phone,{size:190,children:c}),(0,b.jsx)(gf.Watch,{size:170,children:c})]})},code:[{fileName:"Demo.tsx",language:"tsx",code:`
 import { Device } from '@gfazioli/mantine-device';
 import { Flex } from '@mantine/core';
 import { Thermostat, useHome } from './Thermostat';
@@ -652,11 +652,11 @@ function Demo() {
   );
 
   return (
-    <Flex wrap="wrap" justify="center" align="center" gap={48}>
+    <Flex wrap="wrap" justify="center" align="center" gap={40}>
       <Device.Laptop size={640}>{app}</Device.Laptop>
       <Device.Tablet size={300}>{app}</Device.Tablet>
       <Device.Phone size={190}>{app}</Device.Phone>
-      <Device.Watch size={130}>{app}</Device.Watch>
+      <Device.Watch size={170}>{app}</Device.Watch>
     </Flex>
   );
 }
