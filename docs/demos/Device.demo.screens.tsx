@@ -18,11 +18,11 @@ function Demo() {
   );
 
   return (
-    <Flex wrap="wrap" justify="center" align="center" gap={48}>
+    <Flex wrap="wrap" justify="center" align="center" gap={40}>
       <Device.Laptop size={640}>{app}</Device.Laptop>
       <Device.Tablet size={300}>{app}</Device.Tablet>
       <Device.Phone size={190}>{app}</Device.Phone>
-      <Device.Watch size={130}>{app}</Device.Watch>
+      <Device.Watch size={170}>{app}</Device.Watch>
     </Flex>
   );
 }
@@ -37,11 +37,11 @@ function Demo() {
   );
 
   return (
-    <Flex wrap="wrap" justify="center" align="center" gap={48}>
+    <Flex wrap="wrap" justify="center" align="center" gap={40}>
       <Device.Laptop size={640}>{app}</Device.Laptop>
       <Device.Tablet size={300}>{app}</Device.Tablet>
       <Device.Phone size={190}>{app}</Device.Phone>
-      <Device.Watch size={130}>{app}</Device.Watch>
+      <Device.Watch size={170}>{app}</Device.Watch>
     </Flex>
   );
 }
