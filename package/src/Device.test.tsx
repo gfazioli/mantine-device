@@ -680,7 +680,9 @@ describe('Device', () => {
 
     const deck = css.slice(css.indexOf('\n.deck {'));
     const shut = deck.slice(deck.indexOf('.root[data-closed]'), deck.indexOf('}'));
-    expect(shut).toContain('box-shadow: inset');
+    // The same two shadows as open, or the browser swaps them at once
+    expect(css).toMatch(/--_deck-edge:\s*0 calc\([^;]*,\s*inset 0 0 0 [^;]*;/);
+    expect(shut).toMatch(/box-shadow:\s*0 0 [^;]*,\s*inset 0 0 0 [^;]*;/);
     expect(shut).toContain('transition: box-shadow 0s calc(var(--_duration) * 0.8)');
     expect(shut).not.toContain('background');
   });
