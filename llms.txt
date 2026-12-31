@@ -2,7 +2,7 @@
 
 > Phone, tablet, laptop, watch, browser and window frames in pure CSS, with live content on the screen.
 
-- Version: 1.0.1
+- Version: 1.0.2
 - Install: `npm install @gfazioli/mantine-device`
 - Import: `import { Device } from '@gfazioli/mantine-device';`
 - Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-device/styles.css';`
